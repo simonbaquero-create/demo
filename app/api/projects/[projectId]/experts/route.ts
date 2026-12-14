@@ -66,6 +66,7 @@ export async function POST(req: Request, { params }: Ctx) {
               generated_at: now,
               edited_at: null,
               history: [...(prev?.history ?? []), body.data.mode === "build" ? { at: now, kind: "generated" } : { at: now, kind: "reworked", edits }],
+              choices: prev?.choices ?? {},
             },
           });
           send({ type: "saved", checks });

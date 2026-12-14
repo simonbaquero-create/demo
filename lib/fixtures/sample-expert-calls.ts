@@ -2,27 +2,39 @@ import type { ExpertCallsPlan } from "../schemas/expert-calls";
 import type { Candidate } from "../store/projects";
 
 /** Test and screenshot data only. Profiles are invented placeholders, not real people. */
-const mk = (ref: string, segment: string, title: string, company: string, location: string, fit: string, gap_ids: number[], why: string, questions: string[]) => ({
-  ref, segment, title, company, location, tenure: "in role since 2020", fit, why_relevant: why, gap_ids, questions,
+const mk = (ref: string, title: string, company: string, location: string, fit: string, gap_ids: number[], why: string) => ({
+  ref, title, company, location, tenure: "in role since 2020", fit, why_relevant: why, gap_ids,
 });
 
 export const sampleExpertCalls: ExpertCallsPlan = {
-  headline: "Five calls turn your two open gaps into evidence your client can rely on",
-  pitch: "Your entry recommendation rests on food & packaging leading cobot demand, and on a market size public data can't split out. Plant managers and integrators see the orders first-hand; a few 45-minute calls this week let you state both with confidence.",
-  segments: [
-    { name: "Food packaging plant managers", role: "customer", why: "See which lines get automated and why", search_query: "plant managers at food packaging factories in Vietnam who automated packing lines", matches_found: 214, gap_ids: [2] },
-    { name: "Cobot integrators", role: "distributor", why: "Know cobot vs industrial robot order mix", search_query: "sales managers at robot system integrators in Vietnam", matches_found: 96, gap_ids: [1, 2] },
-    { name: "Procurement leads", role: "buyer", why: "Decide budgets and supplier choice", search_query: "procurement managers buying automation equipment for factories in Vietnam", matches_found: 158, gap_ids: [2] },
+  headline: "Two quick checks turn your open gaps into evidence your client can rely on",
+  pitch: "Your entry recommendation rests on food & packaging leading cobot demand, and on a cobot share public data can't split out. Integrators and plant managers see both first-hand.",
+  gap_plans: [
+    {
+      gap_id: 1, gap: "Share of cobots within robot installations", recommended_method: "ai_interview",
+      why_method: "A directional share from several integrators is enough for a range.",
+      questions: ["Of the robots you installed in 2024, roughly what share were cobots?", "Which end-user segments ordered the most cobots?", "How has that share changed since 2022?"],
+      target_profile: "Sales and application managers at robot integrators and distributors in Vietnam",
+      search_query: "sales managers at robot system integrators in Vietnam", matches_found: 96, expert_refs: ["S1-01", "S1-04"],
+      lands_in: "Section 1 · Background & market (estimate)",
+    },
+    {
+      gap_id: 2, gap: "Whether food & packaging really leads cobot orders", recommended_method: "expert_call",
+      why_method: "Needs depth on why plants choose cobots, not just a count.",
+      questions: ["Which packing or palletising tasks have you automated, and why with cobots?", "What payback did you need to approve it?", "What stopped other lines from being automated?"],
+      target_profile: "Plant and operations managers at food and beverage packaging factories in southern Vietnam",
+      search_query: "plant managers at food packaging factories in Vietnam who automated packing lines", matches_found: 214, expert_refs: ["S2-03", "S2-07", "S1-01"],
+      lands_in: "Section 4 · Initial hypotheses",
+    },
   ],
   experts: [
-    mk("S2-01", "Cobot integrators", "Sales Director", "Regional automation integrator", "Ho Chi Minh City, Vietnam", "strong", [1, 2], "Sells both cobots and industrial arms; can size the cobot share of installs.", ["What share of your 2024 robot orders were cobots?", "Which segments order most?"]),
-    mk("S1-03", "Food packaging plant managers", "Plant Manager", "Food packaging manufacturer", "Binh Duong, Vietnam", "strong", [2], "Ran a packing-line automation project in 2024.", ["Why cobots rather than fixed automation?", "What payback did you require?"]),
-    mk("S2-04", "Cobot integrators", "Head of Applications", "Japanese robot distributor", "Hanoi, Vietnam", "possible", [1], "Covers northern Vietnam installs across segments.", ["How fast is cobot demand growing in the north?"]),
-    mk("S3-02", "Procurement leads", "Procurement Manager", "Beverage bottler", "Dong Nai, Vietnam", "strong", [2], "Approves automation capex across three plants.", ["Who signs off on cobot purchases?", "How do you compare suppliers?"]),
-    mk("S1-07", "Food packaging plant managers", "Operations Director", "Snack food producer", "Long An, Vietnam", "possible", [2], "Evaluating cobots for palletising in 2025.", ["What's holding back adoption?"]),
+    mk("S1-01", "Sales Director", "Regional automation integrator", "Ho Chi Minh City, Vietnam", "strong", [1, 2], "Sells both cobots and industrial arms; can size the cobot share."),
+    mk("S2-03", "Plant Manager", "Food packaging manufacturer", "Binh Duong, Vietnam", "strong", [2], "Ran a packing-line automation project in 2024."),
+    mk("S1-04", "Head of Applications", "Japanese robot distributor", "Hanoi, Vietnam", "possible", [1], "Covers northern Vietnam installs across segments."),
+    mk("S2-07", "Operations Director", "Snack food producer", "Long An, Vietnam", "possible", [2], "Evaluating cobots for palletising in 2025."),
+    mk("S2-09", "Procurement Manager", "Beverage bottler", "Dong Nai, Vietnam", "strong", [2], "Approves automation capex across three plants."),
   ],
-  call_plan: { recommended_calls: 5, minutes_per_call: 45, timing: "Calls this week; findings in your proposal before you send it." },
-  refine_suggestions: ["Add a buyer from a beverage bottler", "Only people in Ho Chi Minh City", "More integrators, fewer plant managers"],
+  refine_suggestions: ["Only people in Ho Chi Minh City", "Add a buyer from a beverage bottler", "Use a B2B survey for gap 1"],
   uncovered_gaps: [],
 };
 

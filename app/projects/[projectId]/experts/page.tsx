@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { ExpertCallsWorkspace } from "@/components/experts/ExpertCallsWorkspace";
+import { fmtDate, ProjectSteps } from "@/components/ProjectSteps";
 import { crustdataConfigured } from "@/lib/crustdata";
 import { projectStore, publicExpertCalls } from "@/lib/store/projects";
 
 export const dynamic = "force-dynamic";
 
-/** Screen 3: expert calls proposed to the consultant to close the gaps in their proposal. */
+/** Screen 3: how to close each gap in the consultant's proposal. */
 export default async function ExpertsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
   const project = await projectStore.get(projectId).catch(() => null);
@@ -15,9 +16,10 @@ export default async function ExpertsPage({ params }: { params: Promise<{ projec
 
   return (
     <AppShell activeId={project.id}>
-      <p className="breadcrumb">
-        Projects / <Link href={`/projects/${project.id}`}>{project.title}</Link> / Expert calls
-      </p>
+      <div className="project-head">
+        <p className="breadcrumb">{project.title} · started {fmtDate(project.created_at)}</p>
+        <ProjectSteps project={project} current="gaps" />
+      </div>
       {project.proposal ? (
         <ExpertCallsWorkspace
           projectId={project.id}
@@ -26,9 +28,11 @@ export default async function ExpertsPage({ params }: { params: Promise<{ projec
           crustdataReady={crustdataConfigured()}
         />
       ) : (
-        <p className="pstart-copy">
-          Draft your proposal first: the expert calls are planned from its gaps. <Link href={`/projects/${project.id}`}>Go to the proposal</Link>
-        </p>
+        <div className="empty">
+          <h1 className="page-title">Draft your proposal first</h1>
+          <p className="lede">The ways to close gaps are planned from your proposal&apos;s open gaps.</p>
+          <Link href={`/projects/${project.id}`} className="btn btn-accent">Go to your proposal</Link>
+        </div>
       )}
     </AppShell>
   );

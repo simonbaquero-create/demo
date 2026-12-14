@@ -20,7 +20,7 @@ function SectionHead({ k, label }: { k: Key; label: string }) {
   return (
     <header className="psec-head">
       <div className="psec-top">
-        <span className="psec-num">{label}</span>
+        <h2 className="psec-num">{label}</h2>
         <Select p={[k, "tag"]} options={SourceTag.options} />
       </div>
       <Text p={[k, "heading"]} className="psec-heading" single placeholder="Section heading" />
@@ -211,7 +211,7 @@ function TeamFees() {
   };
   return (
     <>
-      <p className="sample-banner">SAMPLE · placeholder team and fees: replace with your own before sending</p>
+      <p className="sample-banner">Sample: placeholder team and fees. Replace with your own before sending.</p>
       <p className="eyebrow">Team</p>
       <RowTable
         p={["team_fees", "team"]}
@@ -284,20 +284,20 @@ const BODIES: Record<Key, () => React.ReactNode> = {
   team_fees: TeamFees,
 };
 
-/** Every open question in the draft. The next screen proposes expert calls to close these. */
+/** Every open question in the draft. The next screen proposes how to close each one. */
 export function GapsList() {
   const { draft } = useEd();
   const n = (draft as Proposal).gaps.length;
   return (
-    <section id="sec-gaps" className="psec gaps">
+    <section id="sec-gaps" className="psec gaps reveal" style={{ "--i": 7 } as React.CSSProperties}>
       <header className="psec-head">
         <div className="psec-top">
-          <span className="psec-num">Gaps to close before you send</span>
+          <h2 className="psec-num">Gaps to close before you send</h2>
           <span className="stag stag-gap">{n} open</span>
         </div>
         <p className="gaps-copy">
           What public sources couldn't answer and which hypotheses are still unproven. These are the points your client is most likely to
-          push on. Edit, add or remove gaps; the next step proposes expert calls to close them.
+          push on. Edit, add or remove gaps; the next step proposes how to close each one.
         </p>
       </header>
       <RowTable
@@ -318,9 +318,9 @@ export function GapsList() {
 /** The storyline: 4-7 lines that read as the executive summary. */
 export function ExecutiveSummary() {
   return (
-    <section id="sec-summary" className="psec summary">
+    <section id="sec-summary" className="psec summary reveal" style={{ "--i": 0 } as React.CSSProperties}>
       <div className="psec-top">
-        <span className="psec-num">Executive summary</span>
+        <h2 className="psec-num">Executive summary</h2>
       </div>
       <p className="gaps-copy">The story in order: question, answer, evidence, implication. The section headlines below should read the same way.</p>
       <TextList p={["executive_summary"]} addLabel="Add line" />
@@ -332,10 +332,10 @@ export function ProposalSections() {
   const { draft } = useEd();
   return (
     <>
-      {SECTION_ORDER.map(([k, label]) => {
+      {SECTION_ORDER.map(([k, label], i) => {
         const Body = BODIES[k];
         return (
-          <section key={k} id={`sec-${k}`} className={`psec ${String(getIn(draft, [k, "tag"])) === "Gap" ? "is-gap" : ""}`}>
+          <section key={k} id={`sec-${k}`} style={{ "--i": i + 1 } as React.CSSProperties} className={`psec reveal ${String(getIn(draft, [k, "tag"])) === "Gap" ? "is-gap" : ""}`}>
             <SectionHead k={k} label={label} />
             <Body />
           </section>

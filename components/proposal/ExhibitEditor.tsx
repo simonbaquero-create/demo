@@ -32,13 +32,15 @@ function ExhibitChart({ e }: { e: Exhibit }) {
           e.series.map((s, si) => (
             <g key={si}>
               <polyline
+                className="line-draw"
+                pathLength={1}
                 fill="none"
                 stroke={PALETTE[si % PALETTE.length]}
                 strokeWidth={2}
                 points={vals(s).map((v, i) => `${L + slot * i + slot / 2},${y(v)}`).join(" ")}
               />
               {vals(s).map((v, i) => (
-                <text key={i} x={L + slot * i + slot / 2} y={y(v) - 6} textAnchor="middle" className="val">
+                <text key={i} x={L + slot * i + slot / 2} y={y(v) - 6} textAnchor="middle" className="val val-in" style={{ animationDelay: `${400 + i * 80}ms` }}>
                   {s.values[i] ?? ""}
                 </text>
               ))}
@@ -50,8 +52,8 @@ function ExhibitChart({ e }: { e: Exhibit }) {
               const x = L + slot * i + slot * 0.15 + bw * si;
               return (
                 <g key={`${si}-${i}`}>
-                  <rect x={x} y={y(v)} width={bw - 2} height={H - B - y(v)} fill={PALETTE[si % PALETTE.length]} />
-                  <text x={x + (bw - 2) / 2} y={y(v) - 4} textAnchor="middle" className="val">
+                  <rect className="bar-grow" x={x} width={bw - 2} style={{ y: y(v), height: H - B - y(v), animationDelay: `${(i * e.series.length + si) * 60}ms` }} fill={PALETTE[si % PALETTE.length]} />
+                  <text x={x + (bw - 2) / 2} y={y(v) - 4} textAnchor="middle" className="val val-in" style={{ animationDelay: `${(i * e.series.length + si) * 60 + 300}ms` }}>
                     {s.values[i] ?? ""}
                   </text>
                 </g>
@@ -68,7 +70,7 @@ function ExhibitChart({ e }: { e: Exhibit }) {
                   const v = Math.max(0, s.values[i] ?? 0);
                   const top = y(acc + v), h = y(acc) - top;
                   acc += v;
-                  return <rect key={si} x={x} y={top} width={bw} height={h} fill={PALETTE[si % PALETTE.length]} />;
+                  return <rect key={si} className="bar-grow" x={x} width={bw} style={{ y: top, height: h, animationDelay: `${i * 70}ms` }} fill={PALETTE[si % PALETTE.length]} />;
                 })}
                 <text x={x + bw / 2} y={y(acc) - 4} textAnchor="middle" className="val">
                   {Math.round(acc * 10) / 10}

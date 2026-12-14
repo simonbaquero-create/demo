@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CheckResult } from "../proposal-checks";
 import type { IntakeResponse } from "../schemas/intake";
-import type { ExpertCallsPlan } from "../schemas/expert-calls";
+import type { ExpertCallsPlan, GapChoice } from "../schemas/expert-calls";
 import type { Proposal } from "../schemas/proposal";
 
 export type ProjectStatus = "intake_confirmed" | "proposal_draft" | "expert_calls_proposed" | "calls_requested";
@@ -29,14 +29,6 @@ export interface Candidate {
   fit: string | null;
 }
 
-export interface CallRequest {
-  at: string;
-  refs: string[];
-  minutes_per_call: number;
-  note: string;
-  status: "requested";
-}
-
 export interface ExpertCallsState {
   model_version: ExpertCallsPlan;
   current: ExpertCallsPlan;
@@ -46,7 +38,8 @@ export interface ExpertCallsState {
   generated_at: string;
   edited_at: string | null;
   history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
-  request?: CallRequest;
+  /** The consultant's decision per gap, keyed by gap number. */
+  choices: Record<string, GapChoice>;
 }
 
 export type PublicExpertCalls = Omit<ExpertCallsState, "candidates">;

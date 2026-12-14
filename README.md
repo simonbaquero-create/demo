@@ -84,28 +84,39 @@ The draft is written in the consultant's voice and never pitches Arches.
 - every exhibit has a source and access date;
 - every Low or Med confidence hypothesis appears in the gaps list.
 
-## How the expert calls work (screen 3)
+## How closing the gaps works (screen 3)
 
-`/projects/<id>/experts` runs the `research-desk-expert-calls` skill. It reads the proposal's numbered gaps (`get_proposal`) and plans 2–4 segments by vantage point: customer, buyer, maker, supplier, distributor or regulator.
+`/projects/<id>/experts` asks, gap by gap: **How do you want to close this gap?** It runs the `research-desk-expert-calls` skill.
 
-It then searches Crustdata once per segment (`crustdata_search`):
-- The request is `POST https://api.crustdata.com/person/search`, semantic mode, `fit` + `basic_profile` + current employment, limit 50.
-- It rewords and searches again when results are thin.
-- It picks the **5–10 most relevant profiles** and writes, for each one, why they matter (tied to gap numbers) and 2–3 questions for the call.
-- There is no web access in this run, only Crustdata and the proposal.
+**What the skill does for each gap in the proposal:**
+- recommends a method: **AI interview** (preview), **B2B survey** or **expert call**, from `lib/offerings.ts`;
+- drafts 2–4 questions from the hypotheses;
+- defines who we will ask, and searches Crustdata for that profile. The request is `POST /person/search`, semantic, limit 50, search only.
 
-Privacy and rules:
-- **Search only.** No enrichment endpoint is ever called.
-- **No contact data.** Names, links and contact details are stripped before results reach the model.
-- **No conflicts.** People at the consultant's client are hidden.
-- **Ids stay on the server.** Each profile's Crustdata id is stored server-side (`expert_calls.candidates`) and is never sent to the browser.
-- **Facts come from the search.** Titles, companies and locations shown are always taken from the search result, not the model's wording.
-- **Checks** (`lib/expert-calls-checks.ts`): 5–10 experts, every ref from this run, every gap covered or listed as uncovered.
+Across all gaps it picks the **5–10 most relevant profiles**. For an expert call, the gap's hand-picked profiles appear under "Who we will ask".
 
-What the consultant can do:
-- Edit the pitch, the reasoning, the questions, the segments and the call plan, or remove experts.
-- **Search again with my changes**, which reruns the searches with their edits and a note.
-- **Request N calls**, which records the request (`POST …/experts/request`) for Arches' team to confirm availability. Nothing is booked automatically.
+**What the consultant does:**
+- picks a method and edits the questions and the target profile;
+- **Add to workplan only** writes a line into the proposal's schedule;
+- **Send to client portal** also records the request for Arches to confirm and launch.
+
+Nothing reaches experts automatically.
+
+**Typical lead times** are in `lib/offerings.ts` (`leadTimeDays`). They are `null` until you fill them in, and the screen shows "confirmed by Arches" rather than inventing a number.
+
+**Privacy:**
+- names, links and contact details are stripped before results reach the model;
+- people at the consultant's client are hidden;
+- Crustdata ids stay on the server (`expert_calls.candidates`);
+- profile facts always come from the search result;
+- checks: `lib/expert-calls-checks.ts`.
+
+## Design notes
+
+- **One type scale** (page title, section title, subtitle, body, caption), with no decorative uppercase.
+- **A steps bar** (Brief → Proposal → Close gaps) on every project screen.
+- **Real tables** for tabular data.
+- **Motion** marks creation, not decoration: screens rise in, draft sections appear in reading order, chart bars grow from the baseline and lines draw, table rows slide in, and switching gaps crossfades. Everything is off under `prefers-reduced-motion`.
 
 ## Where things go next
 

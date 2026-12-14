@@ -116,7 +116,7 @@ export function HomeIntake() {
           />
           <div className="home-actions">
             <span className="tag tag-public_source">Proposal draft</span>
-            <span className="tag tag-needs_expert_validation">Expert calls to close gaps</span>
+            <span className="tag tag-needs_expert_validation">Ways to close the gaps</span>
             <span className="spacer" />
             <button type="submit" className="primary" disabled={busy || draft.trim().length < 5}>
               {busy ? "Reading…" : "Start"}
@@ -131,8 +131,8 @@ export function HomeIntake() {
   return (
     <div className="intake">
       <header className="intake-header">
-        <p className="breadcrumb">New proposal</p>
-        <h1>{turn?.project_title ?? "Understanding your client's request"}</h1>
+        <p className="breadcrumb">New proposal · step 1 of 3: your client&apos;s brief</p>
+        <h1 className="page-title">{turn?.project_title ?? "Understanding your client's request"}</h1>
         <p className="meta">
           {busy ? "Arches is working" : stage === "confirming" ? "Confirming the brief" : stage === "done" ? "Brief confirmed" : `Question ${Math.max(asked, 1)} of up to ${MAX_QUESTIONS}`}
         </p>

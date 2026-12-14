@@ -137,13 +137,13 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
   if (!state || !draft) {
     return (
       <div className="pstart">
-        <p className="eyebrow">Your proposal</p>
+        <h2 className="section-title">Draft your proposal</h2>
         <p className="pstart-copy">
           Arches drafts your proposal to your client from this brief: market background, client situation, key questions, hypotheses,
           approach and a sample team and fee. It&apos;s your document: every part stays editable, and you can send your edits back for a
           rework. Arches also lists the gaps your client is likely to push on, so you can close them with expert calls before you send.
         </p>
-        <button className="primary" disabled={running !== null} onClick={() => void run("build")}>
+        <button className="btn btn-accent" disabled={running !== null} onClick={() => void run("build")}>
           {running ? "Drafting your proposal…" : "Draft my proposal"}
         </button>
         <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
@@ -183,11 +183,12 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
 
         <div className="pdoc">
           <p className="meta">
-            Your proposal to your client · drafted by Arches {new Date(state.generated_at).toLocaleString("en-US")}
-            {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · click any text, cell or tag to edit
+            Drafted by Arches {new Date(state.generated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · Click any text, cell or tag to edit it
           </p>
           <textarea
             className="ed ptitle"
+            aria-label="Proposal title"
             value={draft.title}
             rows={1}
             disabled={locked}
@@ -217,7 +218,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             Edit anything on the page. When you rework, Arches keeps your edits as decisions and updates everything they affect: questions,
             hypotheses, workplan, fees and the gaps.
           </p>
-          <label className="eyebrow" htmlFor="rework-note">Note for Arches (optional)</label>
+          <label className="sub-title" htmlFor="rework-note">Rework with a note (optional)</label>
           <div className="suggest">
             {draft.rework_suggestions.map((sug) => (
               <button
@@ -240,7 +241,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             placeholder="e.g. My client cares most about footwear; drop the survey; make the workplan 6 weeks."
             onChange={(e) => setNote(e.target.value)}
           />
-          <button className="primary" disabled={locked || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
+          <button className="btn" disabled={locked || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
             {running === "rework" ? "Reworking…" : "Rework with my edits"}
           </button>
           {edits.length > 0 && !locked && (
@@ -250,18 +251,18 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
           )}
           <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
           <div className="nextstep">
-            <p className="eyebrow">Next step</p>
+            <p className="sub-title">Next step</p>
             <p className="small">
               {draft.gaps.length
-                ? `${draft.gaps.length} gap${draft.gaps.length === 1 ? "" : "s"} left. A few short expert calls can close them so you send a sharper proposal.`
+                ? `${draft.gaps.length} gap${draft.gaps.length === 1 ? "" : "s"} left. A few quick checks (an AI interview, a B2B survey or an expert call) can close them before you send.`
                 : "No open gaps listed."}
             </p>
             <a
-              className={`primary next-link ${draft.gaps.length && !locked && save === "saved" ? "" : "is-disabled"}`}
+              className={`btn btn-accent next-link ${draft.gaps.length && !locked && save === "saved" ? "" : "is-disabled"}`}
               href={`/projects/${projectId}/experts`}
               aria-disabled={!draft.gaps.length || locked || save !== "saved"}
             >
-              Close gaps with expert calls →
+              Close the gaps →
             </a>
           </div>
           {edits.length > 0 && (

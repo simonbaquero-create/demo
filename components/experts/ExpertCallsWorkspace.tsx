@@ -4,19 +4,22 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { diffLeaves, setIn, type Path } from "@/lib/edits";
+import { leadTimeText, OFFERINGS } from "@/lib/offerings";
 import type { CheckResult } from "@/lib/proposal-checks";
-import { type ExpertCallsPlan, SegmentRole } from "@/lib/schemas/expert-calls";
-import type { CallRequest, PublicExpertCalls } from "@/lib/store/projects";
+import { type ExpertCallsPlan, type GapChoice, Method } from "@/lib/schemas/expert-calls";
+import type { PublicExpertCalls } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
-import { Ed, Num, RemoveBtn, RowTable, Text, TextList } from "../proposal/fields";
+import { Ed, RemoveBtn, Text, TextList } from "../proposal/fields";
 import { RunLog } from "../proposal/ProposalWorkspace";
 
 type Gap = { gap: string; why_it_matters: string; who_could_answer: string };
 type RunEvent = { type: "progress"; label: string } | { type: "saved"; checks: CheckResult } | { type: "error"; message: string };
 
 /**
- * Screen 3. Arches proposes expert calls to the consultant to close the gaps in their proposal:
- * segments by vantage point, the 5-10 best Crustdata profiles, and a call plan to request.
+ * Screen 3: "How do you want to close this gap?" For each gap in the consultant's proposal,
+ * Arches recommends a method (AI interview, B2B survey, expert call), drafts the questions from
+ * the hypotheses and says who it will ask, backed by Crustdata. The consultant edits, then adds
+ * it to their workplan or sends it to the client portal.
  */
 export function ExpertCallsWorkspace({
   projectId,
@@ -33,14 +36,16 @@ export function ExpertCallsWorkspace({
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState<ExpertCallsPlan | null>(initial?.current ?? null);
   const [checks, setChecks] = useState<CheckResult | null>(initial?.checks ?? null);
-  const [request, setRequest] = useState<CallRequest | undefined>(initial?.request);
-  const [selected, setSelected] = useState<Set<string>>(new Set(initial?.current.experts.map((e) => e.ref) ?? []));
+  const [choices, setChoices] = useState<Record<string, GapChoice>>(initial?.choices ?? {});
+  const [active, setActive] = useState(0);
+  const [methods, setMethods] = useState<Record<number, Method>>({});
+  const [picks, setPicks] = useState<Record<number, string[]>>({});
   const [save, setSave] = useState<"saved" | "unsaved" | "saving" | "error">("saved");
   const [running, setRunning] = useState<null | "build" | "rework">(null);
+  const [sending, setSending] = useState(false);
   const [progress, setProgress] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [requestNote, setRequestNote] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(draft);
   const abort = useRef<AbortController | null>(null);
@@ -86,7 +91,7 @@ export function ExpertCallsWorkspace({
   );
 
   async function run(mode: "build" | "rework") {
-    if (mode === "rework" && !(await persist())) return setError("Your edits couldn't be saved, so the search didn't start.");
+    if (mode === "rework" && !(await persist())) return setError("Your edits couldn't be saved, so planning didn't start.");
     setRunning(mode);
     setProgress([]);
     setError(null);
@@ -113,14 +118,15 @@ export function ExpertCallsWorkspace({
           setDraft(fresh.expert_calls.current);
           latest.current = fresh.expert_calls.current;
           setChecks(fresh.expert_calls.checks);
-          setSelected(new Set(fresh.expert_calls.current.experts.map((e) => e.ref)));
-          setRequest(fresh.expert_calls.request);
+          setChoices(fresh.expert_calls.choices);
+          setMethods({});
+          setPicks({});
           setSave("saved");
           setNote("");
           router.refresh();
         }
       }
-      if (!finished && !abort.current?.signal.aborted) setError("The search ended before a new plan was ready. Try again.");
+      if (!finished && !abort.current?.signal.aborted) setError("Planning ended before a new plan was ready. Try again.");
     } catch (err) {
       if (!abort.current?.signal.aborted) setError((err as Error).message);
     } finally {
@@ -128,196 +134,300 @@ export function ExpertCallsWorkspace({
     }
   }
 
-  async function requestCalls() {
-    if (!draft || !(await persist())) return;
+  async function decide(gapId: number, method: Method, action: "workplan" | "send", refs: string[]) {
+    if (!(await persist())) return setError("Your edits couldn't be saved. Try again.");
+    setSending(true);
     setError(null);
-    const res = await fetch(`/api/projects/${projectId}/experts/request`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ refs: [...selected], minutes_per_call: draft.call_plan.minutes_per_call, note: requestNote }),
-    });
-    const data = (await res.json()) as { request?: CallRequest; error?: string };
-    if (!res.ok || !data.request) return setError(data.error ?? "The request couldn't be sent.");
-    setRequest(data.request);
-    router.refresh();
+    try {
+      const res = await fetch(`/api/projects/${projectId}/experts/request`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ gap_id: gapId, method, action, refs: method === "expert_call" ? refs : [] }),
+      });
+      const data = (await res.json()) as { choice?: GapChoice; error?: string };
+      if (!res.ok || !data.choice) throw new Error(data.error ?? "That didn't go through.");
+      setChoices((c) => ({ ...c, [String(gapId)]: data.choice! }));
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
   }
 
-  const toggle = (ref: string) =>
-    setSelected((s) => {
-      const n = new Set(s);
-      if (n.has(ref)) n.delete(ref);
-      else n.add(ref);
-      return n;
-    });
-
+  // Empty state: the plan hasn't been made yet.
   if (!state || !draft) {
     return (
-      <div className="pstart">
-        <p className="eyebrow">Expert calls</p>
-        <p className="pstart-copy">
-          Your proposal has {gaps.length} open gap{gaps.length === 1 ? "" : "s"}. Arches looks at who would know the answers (customers, buyers,
-          makers and others along the value chain), searches its expert pool and proposes the 5 to 10 people best placed to close them.
+      <div className="cg">
+        <h1 className="page-title">Close the gaps in your proposal</h1>
+        <p className="lede">
+          Your proposal has {gaps.length} open gap{gaps.length === 1 ? "" : "s"}. For each one, Arches recommends how to close it (an AI interview, a B2B
+          survey or an expert call), drafts the questions from your hypotheses and finds who to ask. You review everything before it&apos;s sent.
         </p>
-        {!crustdataReady && <p className="note">Expert search isn&apos;t connected here yet (CRUSTDATA_API_KEY). Arches will still plan the segments.</p>}
-        <GapRef gaps={gaps} />
-        <button className="primary" disabled={running !== null || !gaps.length} onClick={() => void run("build")}>
-          {running ? "Finding experts…" : "Find experts for these gaps"}
-        </button>
+        <ol className="cg-gaplist">
+          {gaps.map((g, i) => (
+            <li key={i}>
+              <span className="cg-gaplist-gap">{g.gap}</span>
+              <span className="muted">{g.why_it_matters}</span>
+            </li>
+          ))}
+        </ol>
+        {!crustdataReady && (
+          <p className="hint">Expert search isn&apos;t connected (CRUSTDATA_API_KEY), so you&apos;ll get methods, questions and target profiles without named profiles.</p>
+        )}
+        <div>
+          <button className="btn btn-accent" disabled={running !== null || !gaps.length} onClick={() => void run("build")}>
+            {running ? "Planning…" : "Plan how to close these gaps"}
+          </button>
+        </div>
         <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
       </div>
     );
   }
 
-  const locked = running !== null || Boolean(request);
-  const chosen = draft.experts.filter((e) => selected.has(e.ref));
+  const locked = running !== null;
+  const plans = draft.gap_plans;
+  const idx = Math.min(active, Math.max(plans.length - 1, 0));
+  const gp = plans[idx];
+  const choice = gp ? choices[String(gp.gap_id)] : undefined;
+  const method: Method = gp ? (methods[gp.gap_id] ?? choice?.method ?? gp.recommended_method) : "expert_call";
+  const refs = gp ? (picks[gp.gap_id] ?? choice?.refs ?? gp.expert_refs) : [];
+  const byRef = new Map(draft.experts.map((e) => [e.ref, e]));
+  const decided = Object.keys(choices).length;
+  const sentAsIs = choice?.status === "sent" && choice.method === method;
 
   return (
     <Ed.Provider value={{ draft, update, edited, locked }}>
-      <div className="xwork">
-        <div className="pdoc">
-          <p className="eyebrow">Proposed expert calls · from Arches</p>
-          <Text p={["headline"]} className="xheadline" single />
-          <Text p={["pitch"]} className="xpitch" />
-          {checks && !checks.ok && (
-            <div className="checks" role="status">
-              <strong>Check before requesting</strong>
-              <ul>{checks.problems.map((p) => <li key={p}>{p}</li>)}</ul>
-            </div>
-          )}
-
-          <div className={running ? "is-locked" : ""}>
-            <p className="eyebrow">Recommended experts ({draft.experts.length})</p>
-            {!draft.experts.length && <p className="note">No profiles yet. {crustdataReady ? "Try a rework with a note." : "Connect Crustdata to search."}</p>}
-            <div className="xcards">
-              {draft.experts.map((e, i) => (
-                <article key={e.ref} className={`xcard ${selected.has(e.ref) ? "is-selected" : ""}`}>
-                  <header className="xcard-head">
-                    <label className="xpick">
-                      <input type="checkbox" checked={selected.has(e.ref)} disabled={locked} onChange={() => toggle(e.ref)} />
-                      <span className="xtitle">{e.title || "Untitled role"}</span>
-                    </label>
-                    {!locked && <RemoveBtn onClick={() => update(["experts"], draft.experts.filter((_, j) => j !== i))} label="Remove expert" />}
-                  </header>
-                  <p className="xfacts">
-                    {e.company} · {e.location}
-                    {e.tenure ? ` · ${e.tenure}` : ""}
-                  </p>
-                  <div className="xtags">
-                    <span className="stag stag-public-arches">{e.segment}</span>
-                    {e.fit && <span className={`stag fit-${e.fit}`}>{e.fit} fit</span>}
-                    {e.gap_ids.map((g) => (
-                      <span key={g} className="stag stag-gap" title={gaps[g - 1]?.gap}>Gap {g}</span>
-                    ))}
-                  </div>
-                  <Text p={["experts", i, "why_relevant"]} className="xwhy" />
-                  <p className="eyebrow">Would answer</p>
-                  <TextList p={["experts", i, "questions"]} addLabel="Add question" />
-                  <p className="xref">Profile {e.ref}</p>
-                </article>
-              ))}
-            </div>
-
-            <p className="eyebrow">Who we looked for</p>
-            <RowTable
-              p={["segments"]}
-              cols={[
-                { key: "name", label: "Segment", kind: "text", width: "190px" },
-                { key: "role", label: "Vantage point", kind: "select", options: SegmentRole.options, width: "120px" },
-                { key: "why", label: "Why", kind: "text" },
-                { key: "search_query", label: "Search", kind: "text" },
-                { key: "matches_found", label: "Matches", kind: "num", width: "90px" },
-              ]}
-              blank={{ name: "", role: "customer", why: "", search_query: "", matches_found: 0, gap_ids: [] }}
-              addLabel="Add segment"
-            />
-            {draft.uncovered_gaps.length > 0 || !locked ? (
-              <div className="confirm-box">
-                <p className="eyebrow">Not covered yet: Arches would recruit for these</p>
-                <TextList p={["uncovered_gaps"]} />
-              </div>
-            ) : null}
-            <GapRef gaps={gaps} />
+      <div className="cg">
+        <header className="cg-head">
+          <div className="cg-head-text">
+            <h1 className="sr-only">Close the gaps</h1>
+            <Text p={["headline"]} className="page-title-ed" single />
+            <Text p={["pitch"]} className="lede-ed" />
           </div>
+          <p className="cg-head-meta">
+            {decided} of {plans.length} gaps decided
+            <span className={`save save-${save}`}> · {{ saved: "Saved", unsaved: "Unsaved", saving: "Saving…", error: "Not saved" }[save]}</span>
+          </p>
+        </header>
+
+        {checks && !checks.ok && (
+          <div className="checks" role="status">
+            <strong>Check before sending</strong>
+            <ul>{checks.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+        )}
+
+        <div className="cg-body">
+          <nav className="cg-gaps" aria-label="Gaps">
+            {plans.map((g, i) => {
+              const c = choices[String(g.gap_id)];
+              return (
+                <button key={g.gap_id} className={`cg-gap-item ${i === idx ? "is-active" : ""}`} onClick={() => setActive(i)} aria-current={i === idx}>
+                  <span className="cg-gap-n">Gap {g.gap_id}</span>
+                  <span className="cg-gap-label">{g.gap}</span>
+                  <span className={`cg-gap-status ${c ? `st-${c.status}` : ""}`}>
+                    {c ? (c.status === "sent" ? `Sent · ${OFFERINGS[c.method].label}` : `In workplan · ${OFFERINGS[c.method].label}`) : `Suggested: ${OFFERINGS[g.recommended_method].label}`}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {gp && (
+            <section className={`cg-panel panel-swap ${locked ? "is-locked" : ""}`} key={gp.gap_id} aria-labelledby="cg-q">
+              <div className="cg-panel-top">
+                <h2 id="cg-q" className="section-title">How do you want to close this gap?</h2>
+                <p className="muted small">Pick a method. Questions and target profile are drafted from your hypotheses; you edit before anything is sent.</p>
+                <Text p={["gap_plans", idx, "gap"]} className="cg-gap-text" single />
+              </div>
+
+              <div className="cg-methods" role="radiogroup" aria-label="Method">
+                {Method.options.map((m, mi) => {
+                  const o = OFFERINGS[m];
+                  const recommended = gp.recommended_method === m;
+                  return (
+                    <button
+                      key={m}
+                      role="radio"
+                      aria-checked={method === m}
+                      className={`cg-method reveal ${method === m ? "is-picked" : ""}`}
+                      style={{ "--i": mi } as React.CSSProperties}
+                      onClick={() => setMethods((x) => ({ ...x, [gp.gap_id]: m }))}
+                      disabled={locked}
+                    >
+                      <span className="cg-method-head">
+                        <span className="cg-method-name">{o.label}</span>
+                        <span className={`cg-badge b-${o.badge.toLowerCase()}`}>{o.badge}</span>
+                      </span>
+                      <span className="cg-method-blurb">{o.blurb}</span>
+                      <span className="cg-method-lead">{leadTimeText(m)}</span>
+                      {recommended && <span className="cg-rec">Suggested for this gap: {gp.why_method}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="cg-detail">
+                <div className="cg-questions">
+                  <h3 className="sub-title">Draft questions</h3>
+                  <TextList p={["gap_plans", idx, "questions"]} addLabel="Add question" />
+                </div>
+                <div className="cg-who">
+                  <h3 className="sub-title">Who we will ask</h3>
+                  <Text p={["gap_plans", idx, "target_profile"]} className="cg-profile" />
+                  <div className="cg-matches">
+                    {gp.matches_found > 0 ? (
+                      <>
+                        <span>
+                          <strong>{gp.matches_found.toLocaleString("en-US")}</strong> matching profiles found
+                          {method === "expert_call" && gp.expert_refs.length ? `; ${gp.expert_refs.length} hand-picked below` : ""}
+                        </span>
+                        <span className="cg-matches-src">Crustdata search · {gp.search_query}</span>
+                      </>
+                    ) : (
+                      <span>{crustdataReady ? "No close matches yet. Arches will recruit to this profile." : "Arches will recruit to this profile. Expert search isn't connected here."}</span>
+                    )}
+                  </div>
+                  {method === "expert_call" && gp.expert_refs.length > 0 && (
+                    <ul className="cg-picks">
+                      {gp.expert_refs.map((r) => {
+                        const e = byRef.get(r);
+                        if (!e) return null;
+                        const on = refs.includes(r);
+                        return (
+                          <li key={r}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={on}
+                                disabled={locked}
+                                onChange={() => setPicks((x) => ({ ...x, [gp.gap_id]: on ? refs.filter((y) => y !== r) : [...refs, r] }))}
+                              />
+                              <span className="cg-pick-text">
+                                <span className="cg-pick-title">{e.title}</span>
+                                <span className="muted">
+                                  {e.company} · {e.location} · {e.fit} fit
+                                </span>
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <footer className="cg-foot">
+                <p className="cg-foot-text">
+                  {choice
+                    ? choice.status === "sent"
+                      ? `Sent to the client portal as ${OFFERINGS[choice.method].label.toLowerCase()} on ${new Date(choice.at).toLocaleDateString("en-US")}. Arches confirms and launches it. `
+                      : `In your workplan as ${OFFERINGS[choice.method].label.toLowerCase()}. `
+                    : ""}
+                  Results land back in <strong>{gp.lands_in}</strong> and update confidence.
+                </p>
+                <div className="cg-actions">
+                  <button className="btn" disabled={sending || locked || choice?.status === "sent"} onClick={() => void decide(gp.gap_id, method, "workplan", refs)}>
+                    Add to workplan only
+                  </button>
+                  <button
+                    className="btn btn-accent"
+                    disabled={sending || locked || sentAsIs || (method === "expert_call" && gp.expert_refs.length > 0 && !refs.length)}
+                    onClick={() => void decide(gp.gap_id, method, "send", refs)}
+                  >
+                    {sentAsIs ? "Sent" : "Send to client portal"}
+                  </button>
+                </div>
+              </footer>
+              {error && <p className="note">{error}</p>}
+              {idx < plans.length - 1 && choice && (
+                <button className="link-button cg-next" onClick={() => setActive(idx + 1)}>
+                  Next: gap {plans[idx + 1].gap_id} →
+                </button>
+              )}
+            </section>
+          )}
         </div>
 
-        <aside className="prework">
-          {request ? (
-            <div className="requested">
-              <p className="eyebrow">Calls requested</p>
-              <p>
-                <strong>{request.refs.length} call{request.refs.length === 1 ? "" : "s"}</strong>, {request.minutes_per_call} minutes each. Arches will
-                confirm each expert&apos;s availability and send you times to book.
-              </p>
-              <p className="small muted">Requested {new Date(request.at).toLocaleString("en-US")}</p>
-              <Link href={`/projects/${projectId}`} className="link-button">Back to your proposal</Link>
-            </div>
-          ) : (
-            <>
-              <p className="eyebrow">Your call plan</p>
-              <div className="plan-grid">
-                <span>Recommended calls</span> <Num p={["call_plan", "recommended_calls"]} />
-                <span>Minutes per call</span> <Num p={["call_plan", "minutes_per_call"]} />
+        <section className="cg-lower">
+          <details className="cg-all">
+            <summary className="sub-title">All recommended experts ({draft.experts.length})</summary>
+            {draft.experts.length ? (
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Role</th>
+                    <th>Company</th>
+                    <th>Location</th>
+                    <th>Fit</th>
+                    <th>Gaps</th>
+                    <th>Why relevant</th>
+                    <th aria-label="Remove" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {draft.experts.map((e, i) => (
+                    <tr key={e.ref}>
+                      <td className="strong">{e.title}</td>
+                      <td>{e.company}</td>
+                      <td>{e.location}</td>
+                      <td>{e.fit}</td>
+                      <td>{e.gap_ids.join(", ")}</td>
+                      <td className="wide"><Text p={["experts", i, "why_relevant"]} /></td>
+                      <td>{!locked && <RemoveBtn onClick={() => update(["experts"], draft.experts.filter((_, j) => j !== i))} label="Remove expert" />}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="muted small">No profiles yet. {crustdataReady ? "Plan again with a note to widen the search." : "Connect Crustdata to search."}</p>
+            )}
+            {draft.uncovered_gaps.length > 0 && (
+              <div className="cg-uncovered">
+                <h4 className="sub-title">Not covered yet: Arches would recruit for these</h4>
+                <TextList p={["uncovered_gaps"]} />
               </div>
-              <Text p={["call_plan", "timing"]} className="small" />
-              <label className="eyebrow" htmlFor="req-note">Note to Arches (optional)</label>
-              <textarea id="req-note" className="note-box" value={requestNote} onChange={(e) => setRequestNote(e.target.value)} placeholder="e.g. Prefer calls in English, before Thursday." />
-              <button className="primary" disabled={!chosen.length || running !== null} onClick={() => void requestCalls()}>
-                Request {chosen.length} call{chosen.length === 1 ? "" : "s"}
-              </button>
-              <p className="small muted">Nothing is booked yet: Arches checks availability and comes back to you with times.</p>
+            )}
+          </details>
 
-              <div className="nextstep">
-                <div className="prework-status">
-                  <strong>{edits.length ? `${edits.length} edit${edits.length === 1 ? "" : "s"}` : "No edits yet"}</strong>
-                  <span className={`save save-${save}`}>{{ saved: "Saved", unsaved: "Unsaved", saving: "Saving…", error: "Not saved" }[save]}</span>
-                </div>
-                <label className="eyebrow" htmlFor="rework-note">Not quite right?</label>
-          <div className="suggest">
-            {draft.refine_suggestions.map((sug) => (
-              <button
-                key={sug}
-                type="button"
-                className="chip"
-                disabled={running !== null}
-                onClick={() => setNote((n) => (n.includes(sug) ? n : n.trim() ? `${n.trim()}\n${sug}` : sug))}
-              >
-                + {sug}
-              </button>
-            ))}
-          </div>
-
-                <textarea
-                  id="rework-note"
-                  className="note-box"
-                  value={note}
-                  disabled={running !== null}
-                  placeholder="e.g. More buyers, fewer makers; only people in Ho Chi Minh City; add someone from a distributor."
-                  onChange={(e) => setNote(e.target.value)}
-                />
-                <button className="primary ghost" disabled={running !== null || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
-                  {running === "rework" ? "Searching again…" : "Search again with my changes"}
+          <div className="cg-refine">
+            <h3 className="sub-title">Not quite right?</h3>
+            <div className="suggest">
+              {draft.refine_suggestions.map((sug) => (
+                <button
+                  key={sug}
+                  type="button"
+                  className="chip"
+                  disabled={locked}
+                  onClick={() => setNote((n) => (n.includes(sug) ? n : n.trim() ? `${n.trim()}\n${sug}` : sug))}
+                >
+                  + {sug}
                 </button>
-              </div>
-            </>
-          )}
-          <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
-        </aside>
+              ))}
+            </div>
+            <textarea
+              className="note-box"
+              value={note}
+              disabled={locked}
+              aria-label="What to change"
+              placeholder="Or say what to change: other profiles, another method, a different city…"
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <div>
+              <button className="btn" disabled={locked || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
+                {running === "rework" ? "Planning again…" : "Plan again with my changes"}
+              </button>
+            </div>
+            <RunLog running={running} progress={progress} error={null} onStop={() => abort.current?.abort()} />
+          </div>
+        </section>
+
+        <p className="small">
+          <Link href={`/projects/${projectId}`} className="link-button">← Back to your proposal</Link>
+        </p>
       </div>
     </Ed.Provider>
-  );
-}
-
-function GapRef({ gaps }: { gaps: Gap[] }) {
-  return (
-    <details className="gapref" open={false}>
-      <summary className="eyebrow">Gaps in your proposal ({gaps.length})</summary>
-      <ol>
-        {gaps.map((g, i) => (
-          <li key={i}>
-            <strong>{g.gap}</strong> <span className="muted">{g.why_it_matters}</span>
-          </li>
-        ))}
-      </ol>
-    </details>
   );
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { IntakeBriefView } from "@/components/IntakeBriefView";
+import { fmtDate, ProjectSteps } from "@/components/ProjectSteps";
 import { ProposalWorkspace } from "@/components/proposal/ProposalWorkspace";
 import { projectStore } from "@/lib/store/projects";
 
@@ -14,14 +15,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
 
   return (
     <AppShell activeId={project.id}>
-      <p className="breadcrumb">Projects / {project.title}</p>
-      {!hasProposal && <h1>{project.title}</h1>}
-      <p className="meta">
-        Created {new Date(project.created_at).toLocaleString("en-US")} · Brief confirmed
-        {hasProposal ? " · Proposal draft" : ""}
-      </p>
-      <details className="brief-details" open={!hasProposal}>
-        <summary className="eyebrow">Intake brief</summary>
+      <div className="project-head">
+        <div>
+          <p className="breadcrumb">{project.title} · started {fmtDate(project.created_at)}</p>
+          {!hasProposal && <h1 className="page-title">{project.title}</h1>}
+        </div>
+        <ProjectSteps project={project} current="proposal" />
+      </div>
+      <details className="brief-details" id="brief" open={!hasProposal}>
+        <summary className="sub-title">Your client&apos;s brief</summary>
         <IntakeBriefView brief={project.brief} />
       </details>
       <ProposalWorkspace projectId={project.id} initial={project.proposal ?? null} />

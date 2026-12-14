@@ -28,7 +28,7 @@ function createServer(project: StoredProject, candidates: Record<string, Candida
     tools: [
       tool(
         "get_proposal",
-        "The consultant's current proposal to their client: key questions, hypotheses, approach, and the numbered gaps list.",
+        "The consultant's current proposal to their client: key questions (with issue types), hypotheses (with evidence scores), estimates, and the numbered gaps list.",
         {},
         async () => ({
           content: [
@@ -43,6 +43,7 @@ function createServer(project: StoredProject, candidates: Record<string, Candida
                   scope: project.brief.scope,
                   key_questions: proposal.key_questions.questions,
                   hypotheses: proposal.hypotheses.rows,
+                  estimates: proposal.background.estimates.map((e) => ({ metric: e.metric, low: e.low, high: e.high, most_sensitive_input: e.most_sensitive_input, confidence: e.confidence })),
                   approach_calls: proposal.approach.expert_calls_total,
                   gaps: proposal.gaps.map((g, i) => ({ id: i + 1, ...g })),
                 },
@@ -90,7 +91,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
   const lines = [
     `/${EXPERT_CALLS_SKILL}`,
     "",
-    "You are inside Arches Research Desk. The reader is a consultant who just drafted a proposal to their own client. Call get_proposal first, then plan segments and search Crustdata.",
+    "You are inside Arches Research Desk. The reader is a consultant who just drafted a proposal to their own client. Call get_proposal first, then for every gap propose a method (ai_interview, b2b_survey or expert_call), draft questions and a target profile, and search Crustdata.",
     "Return the plan through the structured output. Use only refs that crustdata_search returned in this run.",
   ];
   const prev = project.expert_calls;
@@ -98,7 +99,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     const edits = diffLeaves(prev.model_version, prev.current);
     lines.push(
       "",
-      "The consultant edited your previous plan. Treat their edits as decisions: keep experts they kept, drop ones they removed, respect changed segments, call counts and questions. Search again where their edits or note need different profiles (refs from earlier runs are no longer valid, so re-find any expert you keep).",
+      "The consultant edited your previous plan. Treat their edits as decisions: keep experts they kept, drop ones they removed, respect changed methods, target profiles and questions. Search again where their edits or note need different profiles (refs from earlier runs are no longer valid, so re-find any expert you keep).",
       `Edits (${edits.length}):`,
       edits.length ? describeEdits(edits) : "(no field edits)",
       ...(instructions?.trim() ? ["", "The consultant's note:", instructions.trim()] : []),
