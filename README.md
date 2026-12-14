@@ -1,6 +1,9 @@
 # Arches Research Desk
 
-Next.js + Claude Agent SDK. This first slice is the **editable chart box** on the proposal screen (Figma 02a): the consultant writes what chart they want, the agent rebuilds it from the project's own labelled data, and the chat explains why that chart fits the slide.
+Next.js + Claude Agent SDK. Two screens are live:
+
+- **Home and scoping (Figma 01 → 01a)**, at `/`: the consultant proposes a project in plain words; Arches asks at most two clarifying questions with clickable options, then starts, marking any gaps as assumptions.
+- **Editable chart box (Figma 02a)**, at `/projects/vietnam-e2w/proposal`: the consultant writes what chart they want, the agent rebuilds it from the project's own labelled data, and the chat explains why that chart fits the slide.
 
 ## Run it
 
@@ -12,6 +15,18 @@ npm test                     # checks that invented numbers are caught
 ```
 
 Node 18+ is required (the Agent SDK runs the bundled Claude Code binary on the server).
+
+## How scoping knows when to stop
+
+```
+Home box / answers (components/HomeIntake.tsx)
+  └─ POST /api/intake { messages, questionsAsked, forceStart }   app/api/intake/route.ts
+       └─ runIntakeAgent(): query() with no tools, output = IntakeTurn   lib/agent/intake-agent.ts
+            slots: decision · scope · focus · output (required) · timing · client_context
+       └─ applyIntakeRules(): the server, not the model, decides      lib/intake-rules.ts
+            start if all required slots are known, or 2 questions were asked,
+            or the user clicked "Start with what you have"; gaps become "Assumed"
+```
 
 ## How a chart update works
 
@@ -37,7 +52,8 @@ Chart box (components/ProposalSlide.tsx)
 |---|---|
 | Replace demo data with real project data (Arches transcripts, screening answers, desk research) | `lib/data/projects.ts` → a database or API; keep the same tool interface |
 | Keep one agent session per project (`resume`) so edits carry across screens | `lib/agent/chart-agent.ts` |
-| Add the other screens: home chat with clarifying questions, research brief, proposal sections 02c–02f | new routes beside `app/api/chart`, one schema each |
+| Connect "Start research" to the research flow (01b onwards); today it opens the demo project | `components/HomeIntake.tsx`, a new `/api/research` route |
+| Add the other screens: research brief, proposal sections 02c–02f | new routes beside `app/api/chart`, one schema each |
 | Load the ES Toolkit skills for proposal and research steps | put skills in `.claude/skills/`, set `settingSources: ['project']`, allow `"Skill"` |
 
 Demo figures come from the Figma demo (Vietnam E2W battery case) and are illustrative.

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
 import { ProposalSlide } from "@/components/ProposalSlide";
 import { getProject } from "@/lib/data/projects";
 import { defaultChart } from "@/lib/default-chart";
@@ -17,16 +18,10 @@ export default async function ProposalPage({
   const slide = project.slides.find((s) => s.id === slideId) ?? project.slides[0];
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <span className="brand">Arches</span>
-        <span className="product">Research Desk</span>
-      </header>
-      <main className="output">
-        <p className="breadcrumb">Projects / {project.name}</p>
-        <h1>{project.name}</h1>
-        <ProposalSlide projectId={project.id} slide={slide} sources={project.sources} initialChart={defaultChart(project)} />
-      </main>
-    </div>
+    <AppShell active="Vietnam EV 2W batteries">
+      <p className="breadcrumb">Projects / {project.name}</p>
+      <h1>{project.name}</h1>
+      <ProposalSlide projectId={project.id} slide={slide} sources={project.sources} initialChart={defaultChart(project)} />
+    </AppShell>
   );
 }
