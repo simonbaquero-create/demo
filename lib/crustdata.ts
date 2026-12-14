@@ -7,7 +7,14 @@
  */
 
 const ENDPOINT = "https://api.crustdata.com/person/search";
-const FIELDS = ["fit", "basic_profile", "experience.employment_details.current"];
+/**
+ * Default fields follow the docs' semantic-search example: fit + basic_profile (0.03 credits per result).
+ * Current employment adds the company name but is a premium group (+0.1 credits per result), so it's
+ * opt-in with CRUSTDATA_INCLUDE_EMPLOYMENT=1. Without it, the company comes from the headline.
+ */
+export function searchFields(): string[] {
+  return process.env.CRUSTDATA_INCLUDE_EMPLOYMENT === "1" ? ["fit", "basic_profile", "experience.employment_details.current"] : ["fit", "basic_profile"];
+}
 
 export interface ExpertProfile {
   crustdata_id: string; // server-side only
@@ -41,6 +48,12 @@ type RawProfile = {
 const CONTACT = /(https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|\+?\d[\d\s().-]{8,}\d)/gi;
 const scrub = (s = "") => s.replace(CONTACT, "").replace(/\s{2,}/g, " ").trim();
 
+/** "Plant Manager at Acme Foods | …" → "Acme Foods" (best effort when employment isn't requested). */
+export function companyFromHeadline(headline?: string): string {
+  const m = /\s(?:at|@)\s+([^|·,•\-–]+)/i.exec(scrub(headline));
+  return m ? m[1].trim() : "";
+}
+
 export function toExpertProfile(raw: RawProfile): ExpertProfile {
   const cur = raw.experience?.employment_details?.current?.[0];
   const loc = raw.basic_profile?.location;
@@ -48,7 +61,7 @@ export function toExpertProfile(raw: RawProfile): ExpertProfile {
     crustdata_id: String(raw.crustdata_person_id ?? ""),
     title: scrub(cur?.title ?? raw.basic_profile?.current_title),
     headline: scrub(raw.basic_profile?.headline).slice(0, 200),
-    company: scrub(cur?.name),
+    company: scrub(cur?.name) || companyFromHeadline(raw.basic_profile?.headline),
     country: loc?.country ?? "",
     city: loc?.city ?? "",
     current_since: cur?.start_date ?? null,
@@ -76,7 +89,7 @@ export async function searchPeople(
   const res = await (opts.fetchImpl ?? fetch)(ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-api-version": "2025-11-01" },
-    body: JSON.stringify({ search: { query, mode: "semantic" }, fields: FIELDS, limit: Math.min(Math.max(opts.limit ?? 50, 1), 50) }),
+    body: JSON.stringify({ search: { query, mode: "semantic" }, fields: searchFields(), limit: Math.min(Math.max(opts.limit ?? 50, 1), 50) }),
   });
   if (!res.ok) throw new Error(`Crustdata search failed (${res.status})`);
   const data = (await res.json()) as { profiles?: RawProfile[]; total_count?: number };

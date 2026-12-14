@@ -72,7 +72,7 @@ The draft is written in the consultant's voice and never pitches Arches.
 **What the skill does for each gap in the proposal:**
 - recommends a method: **AI interview** (preview), **B2B survey** or **expert call**, from `lib/offerings.ts`;
 - drafts 2–4 questions from the hypotheses;
-- defines who we will ask, and searches Crustdata for that profile. The request is `POST /person/search`, semantic, limit 50, search only.
+- defines who we will ask, and searches Crustdata for that profile. The request is `POST /person/search` with `search: {query, mode: "semantic"}`, `fields: ["fit", "basic_profile"]`, limit 50, search only: 0.03 credits per result. Set `CRUSTDATA_INCLUDE_EMPLOYMENT=1` to add company names (premium, +0.1 credits per result); otherwise the company is read from the headline.
 
 Across all gaps it picks the **5–10 most relevant profiles**. For an expert call, the gap's hand-picked profiles appear under "Who we will ask".
 

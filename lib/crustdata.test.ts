@@ -42,6 +42,12 @@ test("search sends the documented request and nothing else", async () => {
   const body = JSON.parse(String(seen!.init.body));
   assert.deepEqual(body.search, { query: "plant managers in Vietnam", mode: "semantic" });
   assert.equal(body.limit, 50);
-  assert.ok(body.fields.includes("fit") && body.fields.includes("basic_profile"));
+  assert.deepEqual(body.fields, ["fit", "basic_profile"]); // the premium employment group is opt-in
+  assert.equal(body.sorts, undefined); // semantic search must not send sorts
   delete process.env.CRUSTDATA_API_KEY;
+});
+
+test("company falls back to the headline when employment isn't requested", () => {
+  const p = toExpertProfile({ basic_profile: { current_title: "Sales Director", headline: "Sales Director at Regional Automation Co | Cobots & AMRs" } });
+  assert.equal(p.company, "Regional Automation Co");
 });
