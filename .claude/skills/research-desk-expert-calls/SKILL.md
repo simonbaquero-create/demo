@@ -1,6 +1,6 @@
 ---
 name: "research-desk-expert-calls"
-description: "Propose to a consultant how to close each gap in their client proposal (AI interview, B2B survey or expert call), with draft questions from their hypotheses, a target profile and the 5-10 best Crustdata profiles."
+description: "Propose to a consultant the expert insight that closes each gap in their client proposal (AI interview, B2B survey or expert call), with draft questions from their hypotheses, a target profile and the 5-10 best Crustdata profiles."
 ---
 
 # Research Desk: close the gaps

@@ -1,6 +1,6 @@
 ---
 name: "research-desk-proposal"
-description: "Draft a consultant's proposal to their client in 6 fixed sections (market background, client situation, key questions, hypotheses, approach, mock team & fees), each tagged by source, and list the gaps expert calls could close."
+description: "Draft a consultant's proposal to their client in 6 fixed sections (market background, client situation, key questions, hypotheses, approach, mock team & fees), each tagged by source, and list the gaps expert insights could close."
 ---
 
 # Research Desk proposal
@@ -11,7 +11,7 @@ Arches is an expert network. Research Desk is a tool for **consultants**: a cons
 
 The draft is the consultant's document, written for the consultant's client. Write it in the voice of the consultant's firm ("we propose…"), never in Arches' voice, and never pitch Arches inside it.
 
-The draft has gaps: things public sources can't answer, and hypotheses nobody has tested yet. The **next screen** (not this skill) proposes expert calls to the consultant to close those gaps before they send the proposal. So collect every gap carefully in the final `gaps` list. That list is the hand-off to the next screen.
+The draft has gaps: things public sources can't answer, and hypotheses nobody has tested yet. The **next screen** (not this skill) proposes expert insights (AI interviews, B2B surveys or expert calls) to close those gaps before the consultant sends the proposal. So collect every gap carefully in the final `gaps` list. That list is the hand-off to the next screen.
 
 This skill adapts the ES proposal standard (so-what lines, dense pages, consistent numbers, the client's language) and the **ES synthesis methods**.
 

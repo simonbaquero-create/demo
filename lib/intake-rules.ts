@@ -18,16 +18,16 @@ export function applyIntakeRules(
       reply: turn.reply,
       next_question: null,
       summary: null,
-      correction_options: [],
+      correction_options: [], open_points: [],
       brief: { ...turn.brief, confirmed_by_client: turn.confirmation === "with_corrections" ? "with corrections" : "yes" },
     };
   }
 
   const canAsk = !req.forceSummary && req.questionsAsked < MAX_QUESTIONS && turn.next_question !== null;
   if (canAsk) {
-    return { ...base, stage: "asking", reply: turn.reply, next_question: turn.next_question, summary: null, correction_options: [], brief: null, questions_asked: req.questionsAsked + 1 };
+    return { ...base, stage: "asking", reply: turn.reply, next_question: turn.next_question, summary: null, correction_options: [], open_points: [], brief: null, questions_asked: req.questionsAsked + 1 };
   }
 
   // Enough asked (or the client asked to wrap up): play back the summary for confirmation.
-  return { ...base, stage: "confirming", reply: turn.reply, next_question: null, summary: turn.summary, correction_options: turn.correction_options ?? [], brief: null };
+  return { ...base, stage: "confirming", reply: turn.reply, next_question: null, summary: turn.summary, correction_options: turn.correction_options ?? [], open_points: turn.open_points ?? [], brief: null };
 }

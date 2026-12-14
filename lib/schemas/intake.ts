@@ -39,6 +39,15 @@ export const IntakeTurn = z.object({
     .nullable()
     .describe("null when you understand the client's request well enough, or when confirming"),
   summary: z.string().describe("Short plain-language playback of your understanding, for the consultant to confirm or correct"),
+  open_points: z
+    .array(
+      z.object({
+        point: z.string().describe("A short question about one unconfirmed item, e.g. 'When does your client need to decide?'"),
+        options: z.array(z.string()).min(2).max(3).describe("2-3 one-click answers specific to this case"),
+      }),
+    )
+    .max(3)
+    .describe("With the playback summary: up to 3 of the most useful unconfirmed items, as quick optional questions; empty otherwise"),
   correction_options: z
     .array(z.string())
     .max(3)
@@ -77,6 +86,8 @@ export interface IntakeResponse {
   summary: string | null;
   /** One-click corrections offered with the playback. */
   correction_options: string[];
+  /** Optional quick questions about unconfirmed items, offered with the playback (each can be skipped). */
+  open_points: { point: string; options: string[] }[];
   brief: (IntakeBrief & { confirmed_by_client: "yes" | "with corrections" | "not yet" }) | null;
   questions_asked: number;
   /** Set once the brief is confirmed and saved. */

@@ -13,13 +13,14 @@ export function IntakeBriefView({ brief }: { brief: Brief }) {
     ["Scope", brief.scope],
     ["Intent and context", brief.intent_and_context],
   ];
-  if (brief.unconfirmed.length) rows.push(["Unconfirmed", <ul key="u">{brief.unconfirmed.map((u) => <li key={u}>{u}</li>)}</ul>]);
   if (brief.other_notes.length) rows.push(["Other notes", <ul key="o">{brief.other_notes.map((o) => <li key={o}>{o}</li>)}</ul>]);
   rows.push(["Confirmed by you", brief.confirmed_by_client]);
 
+  // Only what the consultant confirmed: rows still marked Unconfirmed / Not disclosed are left out.
+  const shown = rows.filter(([, v]) => !(typeof v === "string" && /^(unconfirmed|not disclosed)\.?$/i.test(v.trim())));
   return (
     <dl className="brief">
-      {rows.map(([k, v]) => (
+      {shown.map(([k, v]) => (
         <div key={k} className="brief-row">
           <dt>{k}</dt>
           <dd>{v}</dd>

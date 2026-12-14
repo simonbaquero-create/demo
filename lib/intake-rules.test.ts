@@ -21,6 +21,7 @@ const turn: IntakeTurn = {
   reply: "You want to see who plays at each step of the chain.",
   next_question: { text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"], multi_select: false },
   summary: "You're looking at Vietnam's e-two-wheeler battery chain and its key players.",
+  open_points: [{ point: "When does your client need to decide?", options: ["Within 3 months", "This year"] }],
   correction_options: ["The deadline is end of Q1"],
   confirmation: null,
   brief,
@@ -68,4 +69,5 @@ test("playback carries one-click corrections", () => {
   const r = applyIntakeRules({ ...turn, next_question: null }, { stage: "asking", questionsAsked: 2, forceSummary: false });
   assert.equal(r.stage, "confirming");
   assert.deepEqual(r.correction_options, ["The deadline is end of Q1"]);
+  assert.equal(r.open_points.length, 1);
 });

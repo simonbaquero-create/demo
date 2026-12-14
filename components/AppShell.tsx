@@ -6,8 +6,8 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { mon
 const STATUS: Record<string, string> = {
   intake_confirmed: "Brief confirmed",
   proposal_draft: "Proposal draft",
-  expert_calls_proposed: "Expert calls proposed",
-  calls_requested: "Calls requested",
+  expert_calls_proposed: "Expert insights planned",
+  calls_requested: "Sent to Arches",
 };
 
 /** Top bar and project sidebar shared by every screen. The sidebar lists saved projects. */

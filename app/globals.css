@@ -437,3 +437,9 @@ input.is-edited { outline: 2px solid var(--edit-line); }
 .k-stacked_bar { background-image: linear-gradient(var(--public) 50%, #8fb8d8 50%), linear-gradient(var(--public) 40%, #8fb8d8 40%); background-size: 8px 14px, 8px 20px; background-position: 3px 100%, 14px 100%; }
 .k-line { background-image: linear-gradient(135deg, transparent 45%, var(--public) 45%, var(--public) 55%, transparent 55%); background-size: 24px 20px; }
 .k-table { background-image: repeating-linear-gradient(var(--muted) 0 1px, transparent 1px 6px); background-size: 22px 19px; }
+/* Intake confirm step: optional open points */
+.confirm-step { gap: 14px; }
+.open-points { display: grid; gap: 10px; }
+.open-point { display: grid; gap: 6px; }
+.open-point-q { margin: 0; font-size: 13px; font-weight: 600; }
+.chip.choice.skip { color: var(--muted); border-style: dashed; }

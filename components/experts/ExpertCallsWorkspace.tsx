@@ -159,7 +159,7 @@ export function ExpertCallsWorkspace({
       <div className="cg">
         <h1 className="page-title">Close the gaps in your proposal</h1>
         <p className="lede">
-          Your proposal has {gaps.length} open gap{gaps.length === 1 ? "" : "s"}. For each one, Arches recommends how to close it (an AI interview, a B2B
+          Your proposal has {gaps.length} open gap{gaps.length === 1 ? "" : "s"}. For each one, Arches recommends the expert insight that closes it best (an AI interview, a B2B
           survey or an expert call), drafts the questions from your hypotheses and finds who to ask. You review everything before it&apos;s sent.
         </p>
         <ol className="cg-gaplist">

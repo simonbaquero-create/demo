@@ -1,6 +1,6 @@
 # Arches Research Desk
 
-Next.js + Claude Agent SDK. A tool for consultants writing proposals to their clients, with Arches (an expert network) drafting and pointing out where expert calls would help. Live so far:
+Next.js + Claude Agent SDK. A tool for consultants writing proposals to their clients, with Arches (an expert network) drafting and pointing out where expert insights would help. Live so far:
 
 - **Home and intake (Figma 01 → 01a)**, at `/`: the consultant describes their client's request. The `client-request-intake` skill asks up to 5 follow-up questions (using quick web searches to make them precise), plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
 - **Proposal (screen 2)**, at `/projects/<id>`: Arches drafts the consultant's proposal and its gaps; everything is editable and can be reworked.
@@ -37,11 +37,11 @@ Projects are stored as JSON files in `.data/projects` (or `$DATA_DIR/projects`).
 
 ## The workflow
 
-Research Desk is for **consultants** writing proposals to **their own clients**. Arches is an expert network, so the tool drafts the consultant's proposal and then shows where expert calls would make it sharper.
+Research Desk is for **consultants** writing proposals to **their own clients**. Arches is an expert network, so the tool drafts the consultant's proposal and then shows where expert insights would make it sharper.
 
 1. **Intake (screen 1).** The consultant describes the client's request. The `client-request-intake` skill asks up to 5 questions, using quick web searches to make them sharper, and saves a brief.
 2. **Proposal (screen 2).** Arches drafts the consultant's proposal to their client and lists the gaps in it.
-3. **Expert calls (screen 3).** Arches proposes experts and calls to close those gaps, so the consultant can request them before sending.
+3. **Close the gaps (screen 3).** Arches proposes expert insights (an AI interview, a B2B survey or an expert call) for each gap, so the consultant can request them before sending.
 
 ## How the proposal works (screen 2)
 

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import type { IntakeEvent } from "@/lib/agent/intake-agent";
 import { MAX_QUESTIONS, type IntakeResponse, type Stage } from "@/lib/schemas/intake";
 import { readEvents } from "@/lib/stream-events";
-import { IntakeBriefView } from "./IntakeBriefView";
 
 type Item =
   | { kind: "msg"; role: "user" | "arches"; text: string }
@@ -27,6 +26,7 @@ export function HomeIntake() {
   const [hello, setHello] = useState("");
   const [draft, setDraft] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const [openAnswers, setOpenAnswers] = useState<Record<number, string>>({});
   const [items, setItems] = useState<Item[]>([]);
   const [turn, setTurn] = useState<IntakeResponse | null>(null);
   const [stage, setStage] = useState<Stage>("asking");
@@ -48,6 +48,7 @@ export function HomeIntake() {
     setItems([...withUser, { kind: "lookups", labels: [], done: false }]);
     setDraft("");
     setPicked([]);
+    setOpenAnswers({});
     setBusy(true);
     setError(null);
     const showLookups = (done: boolean) =>
@@ -85,7 +86,8 @@ export function HomeIntake() {
       setTurn(t);
       setStage(t.stage);
       setAsked(t.questions_asked);
-      if (t.stage === "done") router.refresh(); // new project appears in the sidebar
+      // Brief confirmed: go straight to drafting the proposal (no brief playback in the chat).
+      if (t.stage === "done" && t.project_id) router.push(`/projects/${t.project_id}?draft=1`);
     } catch (err) {
       setError((err as Error).message);
       setItems(before); // let the consultant retry the same message
@@ -102,7 +104,7 @@ export function HomeIntake() {
         <h1 className="home-title">What is your client asking for?</h1>
         <p className="home-sub">
           Tell us what your client needs, even in one sentence. Arches asks a few questions, drafts your proposal, then shows which
-          expert calls would close its gaps before you send it.
+          expert insights would close its gaps before you send it.
         </p>
         <form className="home-box" onSubmit={(e) => { e.preventDefault(); send(draft.trim()); }}>
           <textarea
@@ -116,7 +118,7 @@ export function HomeIntake() {
           />
           <div className="home-actions">
             <span className="tag tag-public_source">Proposal draft</span>
-            <span className="tag tag-needs_expert_validation">Ways to close the gaps</span>
+            <span className="tag tag-needs_expert_validation">Expert insights to close gaps</span>
             <span className="spacer" />
             <button type="submit" className="primary" disabled={busy || draft.trim().length < 5}>
               {busy ? "Reading…" : "Start"}
@@ -189,9 +191,51 @@ export function HomeIntake() {
           </div>
         ) : null}
         {!busy && stage === "confirming" ? (
-          <div className="choices">
+          <div className="choices confirm-step">
+            {(turn?.open_points ?? []).length > 0 && (
+              <div className="open-points">
+                <p className="choices-hint">A few things are still open. Answer what you know; skip the rest.</p>
+                {(turn?.open_points ?? []).map((op, i) => (
+                  <div key={op.point} className="open-point">
+                    <p className="open-point-q">{op.point}</p>
+                    <div className="options">
+                      {op.options.map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          className={`chip choice ${openAnswers[i] === o ? "is-picked" : ""}`}
+                          aria-pressed={openAnswers[i] === o}
+                          onClick={() => setOpenAnswers((a) => ({ ...a, [i]: a[i] === o ? "" : o }))}
+                        >
+                          {o}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className={`chip choice skip ${openAnswers[i] === "skip" ? "is-picked" : ""}`}
+                        aria-pressed={openAnswers[i] === "skip"}
+                        onClick={() => setOpenAnswers((a) => ({ ...a, [i]: a[i] === "skip" ? "" : "skip" }))}
+                      >
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="options">
-              <button type="button" className="primary" onClick={() => send("Yes, that's right.")}>Looks right</button>
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={() => {
+                  const answered = (turn?.open_points ?? [])
+                    .map((op, i) => (openAnswers[i] && openAnswers[i] !== "skip" ? `${op.point} ${openAnswers[i]}` : null))
+                    .filter(Boolean);
+                  send(answered.length ? `Yes, that's right. Answers to the open points: ${answered.join("; ")}` : "Yes, that's right.");
+                }}
+              >
+                Looks right, draft my proposal
+              </button>
               {(turn?.correction_options ?? []).map((c) => (
                 <button key={c} type="button" className="chip choice" onClick={() => send(`Correction: ${c}`)}>{c}</button>
               ))}
@@ -201,16 +245,7 @@ export function HomeIntake() {
         {busy && <p className="meta">Arches is thinking…</p>}
         {error && <p className="note">{error}</p>}
 
-        {stage === "done" && turn?.brief ? (
-          <section className="intake-brief">
-            <p className="eyebrow">Intake brief · confirmed</p>
-            <IntakeBriefView brief={turn.brief} />
-            <div className="ready">
-              <p>Brief saved. Next, Arches drafts your proposal to your client.</p>
-              {turn.project_id ? <Link href={`/projects/${turn.project_id}`} className="primary">Draft my proposal</Link> : null}
-            </div>
-          </section>
-        ) : null}
+        {stage === "done" ? <p className="meta">Brief confirmed. Opening your proposal…</p> : null}
       </div>
 
       {stage !== "done" ? (

@@ -17,9 +17,9 @@ type SaveState = "saved" | "unsaved" | "saving" | "error";
 /**
  * Screen 2. Arches drafts the consultant's proposal to their client with the research-desk-proposal
  * skill. Every field is editable in place; "Rework with my edits" sends the edits (and an optional
- * note) back to the skill as decisions. The gaps list hands off to screen 3 (proposed expert calls).
+ * note) back to the skill as decisions. The gaps list hands off to screen 3 (ways to close them with expert insights).
  */
-export function ProposalWorkspace({ projectId, initial }: { projectId: string; initial: ProposalState | null }) {
+export function ProposalWorkspace({ projectId, initial, autoStart = false }: { projectId: string; initial: ProposalState | null; autoStart?: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<ProposalState | null>(initial);
   const [draft, setDraft] = useState<Proposal | null>(initial?.current ?? null);
@@ -71,6 +71,17 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
     },
     [persist],
   );
+
+  // Coming straight from a confirmed brief: start drafting without another click (once).
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoStart && !started.current && !initial) {
+      started.current = true;
+      router.replace(`/projects/${projectId}`, { scroll: false });
+      void run("build");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   // Flush unsaved edits if the user leaves.
   useEffect(() => {
@@ -140,7 +151,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
         <p className="pstart-copy">
           Arches drafts your proposal to your client from this brief: market background, client situation, key questions, hypotheses,
           approach and a sample team and fee. It&apos;s your document: every part stays editable, and you can send your edits back for a
-          rework. Arches also lists the gaps your client is likely to push on, so you can close them with expert calls before you send.
+          rework. Arches also lists the gaps your client is likely to push on, so you can close them with expert insights before you send.
         </p>
         <button className="btn btn-accent" disabled={running !== null} onClick={() => void run("build")}>
           {running ? "Drafting your proposal…" : "Draft my proposal"}
@@ -254,7 +265,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             <p className="sub-title">Next step</p>
             <p className="small">
               {draft.gaps.length
-                ? `${draft.gaps.length} gap${draft.gaps.length === 1 ? "" : "s"} left. A few quick checks (an AI interview, a B2B survey or an expert call) can close them before you send.`
+                ? `${draft.gaps.length} gap${draft.gaps.length === 1 ? "" : "s"} left. Expert insights (an AI interview, a B2B survey or an expert call) can close them before you send.`
                 : "No open gaps listed."}
             </p>
             <a
