@@ -20,6 +20,11 @@ export const sampleProposal: Proposal = {
       source: "IFR World Robotics 2024", accessed: "2026-12-14", categories: ["2021", "2022", "2023"],
       series: [{ name: "Installations", values: [3100, 3500, 3800] }], columns: [], rows: [], note: "",
     }],
+    exhibit_suggestions: [
+      { title: "Food & packaging takes most cobot orders", kind: "bar", argues: "Where to enter first", data_status: "partial", uses: "IFR installations by end user", missing: "Cobot share by segment" },
+      { title: "Integrators decide which brand wins", kind: "table", argues: "Channel before price", data_status: "needs_experts", uses: "Player × channel structure", missing: "Integrator brand mix from interviews" },
+      { title: "Robot installations keep rising", kind: "line", argues: "The market is growing", data_status: "ready", uses: "IFR 2021–2023", missing: "" },
+    ],
     estimates: [{
       metric: "Cobot installations, Vietnam", definition: "New cobot units installed, 2023, all end users", unit: "units",
       approaches: [

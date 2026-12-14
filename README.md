@@ -4,7 +4,6 @@ Next.js + Claude Agent SDK. A tool for consultants writing proposals to their cl
 
 - **Home and intake (Figma 01 → 01a)**, at `/`: the consultant describes their client's request. The `client-request-intake` skill asks up to 5 follow-up questions (using quick web searches to make them precise), plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
 - **Proposal (screen 2)**, at `/projects/<id>`: Arches drafts the consultant's proposal and its gaps; everything is editable and can be reworked.
-- **Editable chart box (Figma 02a)**, at `/projects/vietnam-e2w/proposal`: the consultant writes what chart they want, the agent rebuilds it from the project's own labelled data, and the chat explains why that chart fits the slide.
 
 ## Run it
 
@@ -35,24 +34,6 @@ Home box / answers (components/HomeIntake.tsx)
 ```
 
 Projects are stored as JSON files in `.data/projects` (or `$DATA_DIR/projects`). `ProjectStore` is the only place that touches storage, so replace `FileProjectStore` with a database for production.
-
-## How a chart update works
-
-```
-Chart box (components/ProposalSlide.tsx)
-  └─ POST /api/chart  { projectId, slideId, request }        app/api/chart/route.ts
-       └─ runChartAgent()                                     lib/agent/chart-agent.ts
-            ├─ query() with tools: []  → no shell, files or web
-            ├─ mcpServers.research    → read-only project tools  lib/agent/research-tools.ts
-            │    get_slide_context · list_datasets · get_dataset · get_value_chain · list_sources
-            └─ outputFormat: ChartSpec (JSON Schema, draft-07)  lib/schemas/chart.ts
-       └─ verifyChart(): every number, range, player and source must exist in the data   lib/verify-chart.ts
-  ← server-sent events: progress (chat steps) → chart + rationale, or error
-```
-
-- **No invented figures.** The agent can only read project data through the research tools, and `verifyChart` rejects any number not in a dataset. A rejected chart is not shown; the chat says why.
-- **Rationale in chat.** `ChartSpec.rationale` explains why the chart suits the slide's argument and key points; `unsupported_requests` lists anything asked for that the data can't support.
-- **Every number labelled.** Charts list their sources by kind: Arches interview, Arches expert or public source.
 
 ## The workflow
 
@@ -111,6 +92,15 @@ Nothing reaches experts automatically.
 - profile facts always come from the search result;
 - checks: `lib/expert-calls-checks.ts`.
 
+## Exhibits: suggest, add, redraw (screen 2)
+
+- **Suggested exhibits.** The skill also suggests 3–5 exhibits for a more convincing pitch, each marked *Data ready*, *Partial data* or *Needs experts*.
+  - **Add** builds the exhibit from the proposal's figures. Where the data runs out, it shows ranges or a frame with empty values.
+  - An exhibit that needs experts also adds its missing data to the gaps list, which feeds screen 3.
+- **Redraw any exhibit by describing it** (the Figma 02a edit box). Arches rebuilds the exhibit from the proposal's figures and explains why the chart fits the section's message.
+  - If the request needs new data, it may search the web, but every new figure needs a source and an access date (`lib/verify-exhibit.ts`).
+  - The redraw is applied as the consultant's own edit, so it autosaves and counts as their decision when the proposal is reworked.
+
 ## Design notes
 
 - **One type scale** (page title, section title, subtitle, body, caption), with no decorative uppercase.
@@ -122,11 +112,10 @@ Nothing reaches experts automatically.
 
 | Next step | Where |
 |---|---|
-| Replace demo data with real project data (Arches transcripts, screening answers, desk research) | `lib/data/projects.ts` → a database or API; keep the same tool interface |
-| Keep one agent session per project (`resume`) so edits carry across screens | `lib/agent/chart-agent.ts` |
-| Start research from a confirmed brief (01b onwards) | `app/projects/[projectId]/page.tsx`, a new `/api/research` route |
-| Add sign-in so projects belong to a user and the greeting can use their name | `AppShell`, `ProjectStore` |
-| Add the other screens: research brief, proposal sections 02c–02f | new routes beside `app/api/chart`, one schema each |
-| Load the ES Toolkit skills for proposal and research steps | put skills in `.claude/skills/`, set `settingSources: ['project']`, allow `"Skill"` |
+| Connect Arches primary data (EKB transcripts, screening answers) as tools, so proposals and gap plans can cite it | a new MCP tool beside `get_intake_brief` / `get_proposal` |
+| Feed results from AI interviews, surveys and calls back into Section 4 and update evidence scores | `expert_calls.choices` → proposal hypotheses |
+| Fill in typical lead times per method | `lib/offerings.ts` |
+| Add sign-in so projects belong to a user | `AppShell`, `ProjectStore` |
+| Move storage from JSON files to a database | `lib/store/projects.ts` (same `ProjectStore` interface) |
 
-The chart box still runs on demo figures from the Figma file (`lib/data/projects.ts`, Vietnam E2W case); the intake screen uses no demo data.
+The app runs on real data only: projects are created from the intake chat, and test fixtures (`lib/fixtures/`) are used only by tests.

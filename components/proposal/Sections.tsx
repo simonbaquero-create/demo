@@ -2,13 +2,13 @@
 
 import type { Path } from "@/lib/edits";
 import { type Proposal, SECTION_ORDER, SourceTag } from "@/lib/schemas/proposal";
-import { ExhibitEditor } from "./ExhibitEditor";
+import { ExhibitEditor, SuggestedExhibits } from "./ExhibitEditor";
 import { getIn, Num, RemoveBtn, RowTable, Select, Text, TextList, useEd } from "./fields";
 
 type Key = (typeof SECTION_ORDER)[number][0];
 
 const blankExhibit = {
-  kind: "bar", title: "", unit: "", year: "", source: "", accessed: "", categories: [""], series: [{ name: "", values: [null] }],
+  kind: "bar" as const, title: "", unit: "", year: "", source: "", accessed: "", categories: [""], series: [{ name: "", values: [null] }],
   columns: [], rows: [], note: "",
 };
 
@@ -45,6 +45,7 @@ function Background() {
           + Add exhibit
         </button>
       )}
+      <SuggestedExhibits />
       <p className="eyebrow">Estimates (triangulated)</p>
       <Estimates />
       <div className="confirm-box">

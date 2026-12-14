@@ -61,6 +61,13 @@ A consulting-style overview of the market, built from the web search and the pub
 - **Reconciling.** Totals must reconcile across exhibits. If sources disagree, show the range and say so rather than picking one silently.
 - **Recency.** Only use figures whose source and recency were checked. Mark anything older than about 2 years, or likely changed by new regulation.
 - **Estimates.** When no single official source gives the market size (or a share or revenue) the proposal needs, estimate it by triangulation (synthesis-methods §4). That means a definition first, then at least two approaches, conversions with sourced factors, and the 1.5× divergence rule. Hold the result as a range with a midpoint, mark whether the approaches are independent, and name the most sensitive input. Record each estimate in `estimates`, and show it as an exhibit that states what it was calculated from. If the most sensitive input is Low confidence, give only the range and add a gap.
+- **Exhibit suggestions.** Beyond the exhibits you built, suggest 3–5 more in `exhibit_suggestions`. The consultant picks the ones that make the most convincing pitch for their client. Pick charts, tables or graphs that would persuade this client of this decision: for example a segment ranking, a player × segment map, cost-versus-payback, or an adoption trend. Give each one:
+  - a so-what title;
+  - a chart type;
+  - what it argues;
+  - the figures it would use;
+  - a data status: **ready** (the figures were found), **partial** (some figures, or only a range) or **needs_experts** (a structure only, which experts would fill). Say what's missing.
+  Include suggestions that depend on gaps. They show the client what the project will deliver, and they make the case for closing the gaps.
 - **To confirm with experts.** Put recent developments that public sources can't yet explain into a short "To confirm with experts" box.
 
 ### 2. Client situation (Public + Arches)

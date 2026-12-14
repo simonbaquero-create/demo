@@ -66,6 +66,18 @@ export const Proposal = z.object({
     ...SectionBase,
     mece_cut: z.string().describe("The single cut used across all charts, e.g. 'value chain stages'"),
     exhibits: z.array(Exhibit),
+    exhibit_suggestions: z
+      .array(
+        z.object({
+          title: z.string().describe("A so-what title for the exhibit, e.g. 'Food & packaging takes most cobot orders'"),
+          kind: z.enum(["bar", "stacked_bar", "line", "table"]),
+          argues: z.string().describe("What it would convince the client of, in one line"),
+          data_status: z.enum(["ready", "partial", "needs_experts"]).describe("ready: figures found; partial: some figures or a range; needs_experts: structure only until experts fill it"),
+          uses: z.string().describe("Which figures or sources it would draw on"),
+          missing: z.string().describe("What's missing for a complete version; empty if ready"),
+        }),
+      )
+      .describe("3-5 exhibits the consultant could add to make the pitch more convincing, including ones that depend on gaps"),
     estimates: z.array(Estimate).describe("Triangulated estimates (synthesis methods §4); empty if official sources give the figures directly"),
     to_confirm_with_experts: z.array(z.string()),
   }),

@@ -415,3 +415,25 @@ input.is-edited { outline: 2px solid var(--edit-line); }
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
 .ed-select { width: auto !important; margin-left: 0 !important; }
+/* Redraw an exhibit by describing it (the Figma 02a edit box, now on real exhibits) */
+.redraw { margin: 8px 0 4px; display: grid; gap: 6px; }
+.redraw-box { display: grid; gap: 6px; background: var(--edit-fill); border: 1.5px solid var(--edit-line); border-radius: 4px; padding: 8px 10px; }
+.redraw-box textarea { width: 100%; border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--ink); resize: vertical; outline: none; }
+.redraw-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.redraw-why { font-size: 12px; line-height: 1.55; animation: rise-in .3s var(--ease-out) both; }
+.redraw-why p { margin: 0 0 4px; }
+/* Suggested exhibits: a list to pick from, not a grid of cards */
+.suggested { margin: 14px 0 6px; }
+.suggested-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.suggested-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.suggested-text { display: grid; gap: 2px; }
+.suggested-title { font-size: 13px; font-weight: 600; }
+.ds { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.ds-ready { background: #deefe5; color: #1e6e46; }
+.ds-partial { background: #e3eef8; color: var(--public); }
+.ds-needs_experts { background: var(--warn-bg); color: var(--warn-ink); }
+.kind-icon { width: 24px; height: 20px; display: block; background-repeat: no-repeat; background-position: center; opacity: .75; }
+.k-bar { background-image: linear-gradient(var(--public), var(--public)), linear-gradient(var(--public), var(--public)), linear-gradient(var(--public), var(--public)); background-size: 5px 8px, 5px 14px, 5px 20px; background-position: 2px 100%, 10px 100%, 18px 100%; }
+.k-stacked_bar { background-image: linear-gradient(var(--public) 50%, #8fb8d8 50%), linear-gradient(var(--public) 40%, #8fb8d8 40%); background-size: 8px 14px, 8px 20px; background-position: 3px 100%, 14px 100%; }
+.k-line { background-image: linear-gradient(135deg, transparent 45%, var(--public) 45%, var(--public) 55%, transparent 55%); background-size: 24px 20px; }
+.k-table { background-image: repeating-linear-gradient(var(--muted) 0 1px, transparent 1px 6px); background-size: 22px 19px; }

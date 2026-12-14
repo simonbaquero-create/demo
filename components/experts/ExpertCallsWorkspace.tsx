@@ -77,12 +77,10 @@ export function ExpertCallsWorkspace({
 
   const update = useCallback(
     (path: Path, value: unknown) => {
-      setDraft((d) => {
-        if (!d) return d;
-        const next = setIn(d, path, value);
-        latest.current = next;
-        return next;
-      });
+      if (!latest.current) return;
+      const next = setIn(latest.current, path, value);
+      latest.current = next;
+      setDraft(next as typeof latest.current);
       setSave("unsaved");
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void persist(), 900);

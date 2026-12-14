@@ -7,6 +7,7 @@ import type { CheckResult } from "@/lib/proposal-checks";
 import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import type { ProposalState } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
+import { ProposalCtx } from "./ExhibitEditor";
 import { Ed } from "./fields";
 import { ExecutiveSummary, GapsList, ProposalSections, tagClass } from "./Sections";
 
@@ -60,12 +61,10 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
 
   const update = useCallback(
     (path: Path, value: unknown) => {
-      setDraft((d) => {
-        if (!d) return d;
-        const next = setIn(d, path, value);
-        latest.current = next;
-        return next;
-      });
+      if (!latest.current) return;
+      const next = setIn(latest.current, path, value);
+      latest.current = next;
+      setDraft(next as typeof latest.current);
       setSave("unsaved");
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void persist(), 900);
@@ -155,6 +154,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
   const last = state.history.at(-1);
 
   return (
+    <ProposalCtx.Provider value={{ projectId, flush: persist }}>
     <Ed.Provider value={{ draft, update, edited, locked }}>
       <div className="pwork">
         <nav className="poutline" aria-label="Proposal sections">
@@ -280,6 +280,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
         </aside>
       </div>
     </Ed.Provider>
+    </ProposalCtx.Provider>
   );
 }
 

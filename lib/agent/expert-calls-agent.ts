@@ -19,7 +19,7 @@ function clientCompanies(project: StoredProject): string[] {
   return /unconfirmed|not disclosed|anonymous/i.test(v) ? [] : [v.split(/[,/(–-]/)[0]];
 }
 
-function createServer(project: StoredProject, candidates: Record<string, Candidate>) {
+function createServer(project: StoredProject, candidates: Record<string, Candidate>, counter: { searches: number }) {
   let searchNo = 0;
   const proposal = project.proposal!.current;
   return createSdkMcpServer({
@@ -65,6 +65,7 @@ function createServer(project: StoredProject, candidates: Record<string, Candida
           }
           try {
             searchNo += 1;
+            counter.searches += 1;
             const r = await searchPeople(q, { limit: 50, excludeCompanies: clientCompanies(project) });
             const rows = r.profiles.map((p, i) => {
               const ref = `S${searchNo}-${String(i + 1).padStart(2, "0")}`;
@@ -99,7 +100,8 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     const edits = diffLeaves(prev.model_version, prev.current);
     lines.push(
       "",
-      "The consultant edited your previous plan. Treat their edits as decisions: keep experts they kept, drop ones they removed, respect changed methods, target profiles and questions. Search again where their edits or note need different profiles (refs from earlier runs are no longer valid, so re-find any expert you keep).",
+      "The consultant edited your previous plan. Treat their edits as decisions: keep experts they kept, drop ones they removed, respect changed methods, target profiles and questions.",
+      "This is a second iteration: run crustdata_search again for every gap's target profile (use their edited profile and note to refine each query). Refs from earlier runs are no longer valid, so re-find any expert you keep and pick the best 5-10 from this run's results.",
       `Edits (${edits.length}):`,
       edits.length ? describeEdits(edits) : "(no field edits)",
       ...(instructions?.trim() ? ["", "The consultant's note:", instructions.trim()] : []),
@@ -119,6 +121,7 @@ export async function* runExpertCallsAgent(opts: {
   signal?: AbortSignal;
 }): AsyncGenerator<ExpertCallsEvent> {
   const candidates: Record<string, Candidate> = {};
+  const counter = { searches: 0 };
   const abortController = new AbortController();
   opts.signal?.addEventListener("abort", () => abortController.abort());
   try {
@@ -130,7 +133,7 @@ export async function* runExpertCallsAgent(opts: {
         settingSources: ["project"],
         skills: [EXPERT_CALLS_SKILL],
         tools: ["Skill"], // no web, shell or files: Crustdata and the proposal only
-        mcpServers: { [SERVER]: createServer(opts.project, candidates) },
+        mcpServers: { [SERVER]: createServer(opts.project, candidates, counter) },
         allowedTools: [`mcp__${SERVER}__*`],
         maxTurns: 30,
         outputFormat: { type: "json_schema", schema: expertCallsJsonSchema },
@@ -148,7 +151,10 @@ export async function* runExpertCallsAgent(opts: {
       if (message.type !== "result") continue;
       if (message.subtype === "success" && !message.is_error && message.structured_output) {
         const parsed = ExpertCallsPlan.safeParse(message.structured_output);
-        if (parsed.success) yield { type: "plan", plan: parsed.data, candidates };
+        const plannedProfiles = parsed.success ? new Set(parsed.data.gap_plans.map((g) => g.search_query.trim().toLowerCase())).size : 0;
+        if (parsed.success && crustdataConfigured() && opts.mode === "rework" && counter.searches < Math.max(1, plannedProfiles)) {
+          yield { type: "error", message: `The re-plan ran ${counter.searches} of ${plannedProfiles} expert searches, so it wasn't saved. Try again.` };
+        } else if (parsed.success) yield { type: "plan", plan: parsed.data, candidates };
         else yield { type: "error", message: "The expert plan came back in an unexpected shape. Please try again." };
       } else {
         yield { type: "error", message: "The expert search didn't finish. Please try again." };

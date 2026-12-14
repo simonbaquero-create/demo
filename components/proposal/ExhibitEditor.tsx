@@ -1,8 +1,100 @@
 "use client";
 
+import { createContext, useContext, useState } from "react";
 import type { Path } from "@/lib/edits";
+import { readEvents } from "@/lib/stream-events";
 import type { Exhibit } from "@/lib/schemas/proposal";
 import { getIn, Num, RemoveBtn, Select, Text, useEd } from "./fields";
+
+/** Lets an exhibit reach its project and flush pending edits before asking Arches to redraw it. */
+export const ProposalCtx = createContext<{ projectId: string; flush: () => Promise<boolean> } | null>(null);
+
+type RedrawEvent =
+  | { type: "progress"; label: string }
+  | { type: "exhibit"; exhibit: Exhibit; rationale: string; unsupported: string[]; problems: string[]; newFigures: number[] }
+  | { type: "error"; message: string };
+
+export type RedrawResult = { exhibit: Exhibit; rationale: string; unsupported: string[]; problems: string[]; newFigures: number[] };
+
+/** Asks Arches to rebuild exhibit `index` of the saved proposal from a plain-language request. */
+export async function requestRedraw(projectId: string, index: number, request: string, onStep: (s: string) => void): Promise<RedrawResult> {
+  const res = await fetch(`/api/projects/${projectId}/proposal/exhibit`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ index, request }),
+  });
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Request failed");
+  for await (const ev of readEvents<RedrawEvent>(res)) {
+    if (ev.type === "progress") onStep(ev.label);
+    if (ev.type === "error") throw new Error(ev.message);
+    if (ev.type === "exhibit") return ev;
+  }
+  throw new Error("The redraw ended without a result.");
+}
+
+/** "Describe the chart you want": Arches rebuilds this exhibit from the proposal's figures (or sourced new ones) and says why. */
+function RedrawBox({ p, index }: { p: Path; index: number }) {
+  const ctx = useContext(ProposalCtx);
+  const { update, locked } = useEd();
+  const [request, setRequest] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<string[]>([]);
+  const [result, setResult] = useState<{ rationale: string; unsupported: string[]; problems: string[]; newFigures: number[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!ctx) return null;
+
+  async function redraw() {
+    if (!ctx || !request.trim()) return;
+    setBusy(true);
+    setSteps([]);
+    setError(null);
+    setResult(null);
+    try {
+      if (!(await ctx.flush())) throw new Error("Your edits couldn't be saved first. Try again.");
+      const r = await requestRedraw(ctx.projectId, index, request, (s) => setSteps((x) => [...x, s]));
+      update(p, r.exhibit);
+      setResult({ rationale: r.rationale, unsupported: r.unsupported, problems: r.problems, newFigures: r.newFigures });
+      setRequest("");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="redraw">
+      <label className="redraw-box">
+        <span className="sr-only">Describe the chart you want</span>
+        <textarea
+          rows={2}
+          value={request}
+          disabled={locked || busy}
+          placeholder="Describe the chart you want, e.g. “Show cobot share by segment as a stacked bar for 2024”"
+          onChange={(e) => setRequest(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void redraw();
+          }}
+        />
+        <span className="redraw-actions">
+          <span className="muted small">{busy ? (steps.at(-1) ?? "Reading the section…") : "Arches uses your proposal's figures, or finds sourced new ones"}</span>
+          <button type="button" className="btn" disabled={locked || busy || !request.trim()} onClick={() => void redraw()}>
+            {busy ? "Redrawing…" : "Redraw"}
+          </button>
+        </span>
+      </label>
+      {result && (
+        <div className="redraw-why">
+          <p><strong>Why this chart:</strong> {result.rationale}</p>
+          {result.newFigures.length > 0 && <p className="hint">New figures from the web: check the source before sending.</p>}
+          {result.unsupported.map((u) => <p key={u} className="hint">Not supported by the data: {u}</p>)}
+          {result.problems.map((u) => <p key={u} className="note">{u}</p>)}
+        </div>
+      )}
+      {error && <p className="note">{error}</p>}
+    </div>
+  );
+}
 
 const PALETTE = ["#0061a6", "#0b5560", "#b0670a", "#8fb8d8", "#7a8794", "#5c3d8f"];
 
@@ -93,8 +185,81 @@ function ExhibitChart({ e }: { e: Exhibit }) {
   );
 }
 
+const STATUS_LABEL = { ready: "Data ready", partial: "Partial data", needs_experts: "Needs experts" } as const;
+
+/**
+ * Exhibits Arches suggests for a more convincing pitch, including ones that depend on gaps.
+ * Adding one builds it with the real figures (or the structure only) and, if it needs experts,
+ * adds the missing data to the gaps list so it can be closed on the next screen.
+ */
+export function SuggestedExhibits() {
+  const ctx = useContext(ProposalCtx);
+  const { draft, update, locked } = useEd();
+  const proposal = draft as import("@/lib/schemas/proposal").Proposal;
+  const list = proposal.background.exhibit_suggestions;
+  const [busy, setBusy] = useState<number | null>(null);
+  const [step, setStep] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  if (!list.length || !ctx) return null;
+
+  async function add(i: number) {
+    if (!ctx) return;
+    const s = list[i];
+    setBusy(i);
+    setError(null);
+    setStep("Adding…");
+    const index = proposal.background.exhibits.length;
+    try {
+      update(["background", "exhibits"], [
+        ...proposal.background.exhibits,
+        { kind: s.kind, title: s.title, unit: "", year: "", source: "", accessed: "", categories: [], series: [], columns: [], rows: [], note: s.missing ? `To confirm with experts: ${s.missing}` : "" },
+      ]);
+      update(["background", "exhibit_suggestions"], list.filter((_, j) => j !== i));
+      if (s.data_status !== "ready" && s.missing) {
+        update(["gaps"], [...proposal.gaps, { section: "background", gap: s.missing, why_it_matters: `Needed for the exhibit "${s.title}"`, who_could_answer: "" }]);
+      }
+      if (!(await ctx.flush())) throw new Error("Couldn't save before building the exhibit.");
+      const request =
+        s.data_status === "needs_experts"
+          ? `Build "${s.title}" as a ${s.kind}. It argues: ${s.argues}. Build the structure only (labels, columns, series names) with empty values; don't invent numbers. In note, say what experts must fill: ${s.missing}.`
+          : `Build "${s.title}" as a ${s.kind}. It argues: ${s.argues}. Use: ${s.uses}.${s.missing ? ` Some data is missing (${s.missing}): use what exists, show ranges where sources give them, and say what's missing in note.` : ""}`;
+      const r = await requestRedraw(ctx.projectId, index, request, setStep);
+      update(["background", "exhibits", index], r.exhibit);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="suggested">
+      <h3 className="sub-title">Suggested exhibits for your pitch</h3>
+      <p className="muted small">Pick the ones that will convince your client. Exhibits that need experts are added as a frame and listed as gaps.</p>
+      <ul className="suggested-list">
+        {list.map((s, i) => (
+          <li key={`${s.title}-${i}`} className="suggested-item reveal" style={{ "--i": i } as React.CSSProperties}>
+            <span className={`kind-icon k-${s.kind}`} aria-hidden="true" />
+            <span className="suggested-text">
+              <span className="suggested-title">{s.title}</span>
+              <span className="muted small">{s.argues} · {s.uses}</span>
+              {s.missing && <span className="small hint">Missing: {s.missing}</span>}
+            </span>
+            <span className={`ds ds-${s.data_status}`}>{STATUS_LABEL[s.data_status]}</span>
+            <button type="button" className="btn" disabled={locked || busy !== null} onClick={() => void add(i)}>
+              {busy === i ? step || "Building…" : "Add"}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <p className="note">{error}</p>}
+    </div>
+  );
+}
+
 /** One exhibit: chart or table preview plus its data and sourcing, all editable. */
 export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }) {
+  const index = Number(p[p.length - 1]);
   const { draft, update, locked } = useEd();
   const e = getIn(draft, p) as Exhibit;
   const isTable = e.kind === "table";
@@ -129,7 +294,8 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
         </label>
       </div>
 
-      {!isTable && <ExhibitChart e={e} />}
+      {!isTable && <ExhibitChart key={JSON.stringify([e.kind, e.categories, e.series.length])} e={e} />}
+      <RedrawBox p={p} index={index} />
 
       <details className="exhibit-data" open={isTable}>
         <summary>{isTable ? "Table" : "Chart data"}</summary>
@@ -158,7 +324,7 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
                   <tr key={ri}>
                     {r.map((_, ci) => (
                       <td key={ci}>
-                        <Text p={[...p, "rows", ri, ci]} />
+                        <Text p={[...p, "rows", ri, ci]} placeholder={/^to confirm with experts/i.test(e.note) ? "From experts" : "Add text"} />
                       </td>
                     ))}
                     {!locked && (
