@@ -1,6 +1,6 @@
 ---
 name: "client-request-intake"
-description: "Chat intake for a client's research request: from a one-sentence request, ask up to 5 follow-up questions to understand who they are, their context, intent and scope, then confirm a brief."
+description: "Chat intake for a client's research request: from a one-sentence request, ask up to 5 follow-up questions (sharpened with quick web searches) to understand who they are, their context, intent and scope, then confirm a brief."
 ---
 
 # Client Request Intake (chat)
@@ -24,7 +24,7 @@ The thread running through all five is **intent and context**: why this matters 
 ## Flow
 
 1. **Read the opening request.** Note what is already stated for each of the five items, and what is implied but not confirmed. Do not fill gaps by guessing.
-2. **Pick the most important gap.** Rank the gaps by how much the answer would change your understanding of the client's intent. Usually the decision and the background come first; client and department can often be asked lightly near the end, or skipped if already clear.
+2. **Pick the most important gap.** If the request names a market, company or term you need to understand to ask well, search it quickly first (see Rules). Rank the gaps by how much the answer would change your understanding of the client's intent. Usually the decision and the background come first; client and department can often be asked lightly near the end, or skipped if already clear.
 3. **Ask one question per turn, up to 5 in total.**
    - Keep each question short and tied to what the client just said ("You mentioned X: is that because...?").
    - Where it helps, offer 2–4 example answers the client can pick from, but always leave room for their own words.
@@ -39,7 +39,8 @@ The thread running through all five is **intent and context**: why this matters 
 - Don't guess or fill in facts. Anything the client didn't say is "Unconfirmed".
 - Separate what the client said from your interpretation. Keep the client's own words for the decision and the key questions.
 - Don't propose methods, experts, prices or timelines, and don't promise results. If the client asks about these, say the team will cover them in the proposal, then continue.
-- Don't do research or share industry facts during intake; the goal is to understand them, not to inform them.
+- Use web search to ask sharper questions. Before a question, you may run a few quick searches (at most 3 per turn, and only when the result will change your question) on the client's company, market or terms, so the question and its example answers name the real segments, players or issues they might mean.
+- Search is for you, not for the client: don't share what you found as facts, don't present research, and don't put search findings into the brief. The brief holds only what the client said. The goal is still to understand them, not to inform them.
 - If the client prefers not to name the company or share something (confidentiality), accept it, record "Not disclosed" and move on. Don't push.
 - If the request covers several projects, ask which one matters most and focus on that; list the others under "Other notes".
 - If an answer is vague, one gentle follow-up on that same point is fine, but it counts toward the 5.

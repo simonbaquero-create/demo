@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ITEM_KEYS, ITEM_LABELS, MAX_QUESTIONS, type IntakeResponse, type Stage } from "@/lib/schemas/intake";
+import type { IntakeEvent } from "@/lib/agent/intake-agent";
+import { MAX_QUESTIONS, type IntakeResponse, type Stage } from "@/lib/schemas/intake";
+import { readEvents } from "@/lib/stream-events";
 import { IntakeBriefView } from "./IntakeBriefView";
 
-type Msg = { role: "user" | "arches"; text: string };
-
-const STATUS_TEXT = { stated: "From you", unconfirmed: "Unconfirmed", not_disclosed: "Not disclosed" } as const;
+type Item =
+  | { kind: "msg"; role: "user" | "arches"; text: string }
+  | { kind: "lookups"; labels: string[]; done: boolean };
 
 function greeting() {
   const h = new Date().getHours();
@@ -17,14 +19,14 @@ function greeting() {
 
 /**
  * Home screen: the client proposes a project in their own words, then the
- * client-request-intake skill asks up to 5 follow-ups, plays back a summary
- * to confirm, and the confirmed brief is saved as a project.
+ * client-request-intake skill asks up to 5 follow-ups (searching the web to make
+ * them precise), plays back a summary to confirm, and the brief is saved as a project.
  */
 export function HomeIntake() {
   const router = useRouter();
   const [hello, setHello] = useState("");
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
   const [turn, setTurn] = useState<IntakeResponse | null>(null);
   const [stage, setStage] = useState<Stage>("asking");
   const [asked, setAsked] = useState(0);
@@ -33,42 +35,65 @@ export function HomeIntake() {
 
   useEffect(() => setHello(greeting()), []);
 
+  const transcript = (list: Item[]) =>
+    list.flatMap((i) => (i.kind === "msg" ? [{ role: i.role, text: i.text }] : []));
+
   async function send(text: string, opts: { forceSummary?: boolean } = {}) {
     if (busy) return;
-    const next: Msg[] = text ? [...messages, { role: "user", text }] : messages;
-    if (!next.length) return;
-    setMessages(next);
+    const before = items;
+    const withUser: Item[] = text ? [...items, { kind: "msg", role: "user", text }] : items;
+    if (!transcript(withUser).length) return;
+    const lookups: string[] = [];
+    setItems([...withUser, { kind: "lookups", labels: [], done: false }]);
     setDraft("");
     setBusy(true);
     setError(null);
+    const showLookups = (done: boolean) =>
+      setItems((cur) => cur.map((it, i) => (i === cur.length - 1 && it.kind === "lookups" ? { ...it, labels: [...lookups], done } : it)));
+
     try {
       const res = await fetch("/api/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next, stage: stage === "done" ? "asking" : stage, questionsAsked: asked, forceSummary: !!opts.forceSummary }),
+        body: JSON.stringify({ messages: transcript(withUser), stage: stage === "done" ? "asking" : stage, questionsAsked: asked, forceSummary: !!opts.forceSummary }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
-      const t = data as IntakeResponse;
-      setTurn(t);
-      setStage(t.stage);
-      setAsked(t.questions_asked);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Request failed (${res.status})`);
+
+      let got: IntakeResponse | null = null;
+      for await (const ev of readEvents<IntakeEvent>(res)) {
+        if (ev.type === "progress") {
+          lookups.push(ev.label);
+          showLookups(false);
+        } else if (ev.type === "turn") {
+          got = ev.turn;
+        } else {
+          throw new Error(ev.message);
+        }
+      }
+      if (!got) throw new Error("No reply from Arches. Please try again.");
+
+      const t = got;
       const lines = [t.reply];
       if (t.stage === "asking" && t.next_question) lines.push(`${t.questions_asked}/${MAX_QUESTIONS} · ${t.next_question.text}`);
       if (t.stage === "confirming" && t.summary) lines.push(`Here's my understanding:\n${t.summary}\n\nIs this right? Correct anything that's off.`);
-      setMessages([...next, { role: "arches", text: lines.filter(Boolean).join("\n\n") }]);
+      setItems((cur) => [
+        ...cur.filter((it) => !(it.kind === "lookups" && it.labels.length === 0)).map((it) => (it.kind === "lookups" ? { ...it, done: true } : it)),
+        { kind: "msg", role: "arches", text: lines.filter(Boolean).join("\n\n") },
+      ]);
+      setTurn(t);
+      setStage(t.stage);
+      setAsked(t.questions_asked);
       if (t.stage === "done") router.refresh(); // new project appears in the sidebar
     } catch (err) {
       setError((err as Error).message);
-      setMessages(messages); // let the client retry the same message
+      setItems(before); // let the client retry the same message
       setDraft(text);
     } finally {
       setBusy(false);
     }
   }
 
-  // Opening request
-  if (!messages.length) {
+  if (!items.length) {
     return (
       <div className="home">
         <p className="eyebrow">{hello}</p>
@@ -102,86 +127,77 @@ export function HomeIntake() {
   }
 
   return (
-    <div className="workspace">
-      <section className="section">
+    <div className="intake">
+      <header className="intake-header">
         <p className="breadcrumb">New research</p>
         <h1>{turn?.project_title ?? "Understanding your request"}</h1>
+        <p className="meta">
+          {busy ? "Arches is working" : stage === "confirming" ? "Confirming the brief" : stage === "done" ? "Brief confirmed" : `Question ${Math.max(asked, 1)} of up to ${MAX_QUESTIONS}`}
+        </p>
+      </header>
+
+      <div className="intake-log">
+        {items.map((it, i) =>
+          it.kind === "lookups" ? (
+            it.labels.length ? (
+              <ul key={i} className="lookups">
+                {it.labels.map((l, j) => (
+                  <li key={j} className={it.done || j < it.labels.length - 1 ? "done" : "active"}>{l}</li>
+                ))}
+              </ul>
+            ) : null
+          ) : (
+            <div key={i} className={`msg ${it.role}`}>
+              <span className="who">{it.role === "user" ? "You" : "ARCHES"}</span>
+              <p style={{ whiteSpace: "pre-line" }}>{it.text}</p>
+            </div>
+          ),
+        )}
+
+        {!busy && stage === "asking" && turn?.next_question?.options.length ? (
+          <div className="options">
+            {turn.next_question.options.map((o) => (
+              <button key={o} type="button" className="chip" onClick={() => send(o)}>{o}</button>
+            ))}
+          </div>
+        ) : null}
+        {!busy && stage === "confirming" ? (
+          <div className="options">
+            <button type="button" className="primary" onClick={() => send("Yes, that's right.")}>Looks right</button>
+          </div>
+        ) : null}
+        {busy && <p className="meta">Arches is thinking…</p>}
+        {error && <p className="note">{error}</p>}
+
         {stage === "done" && turn?.brief ? (
-          <>
+          <section className="intake-brief">
             <p className="eyebrow">Intake brief · confirmed</p>
             <IntakeBriefView brief={turn.brief} />
             <div className="ready">
               <p>Brief saved. The team will follow up with next steps.</p>
               {turn.project_id ? <Link href={`/projects/${turn.project_id}`} className="primary">Open project</Link> : null}
             </div>
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">What Arches understands so far</p>
-            <ul className="brief-slots">
-              {ITEM_KEYS.map((k) => {
-                const it = turn?.items[k];
-                const status = it?.status ?? "unconfirmed";
-                return (
-                  <li key={k} className={`slot slot-${status}`}>
-                    <span className="slot-label">{ITEM_LABELS[k]}</span>
-                    <span className="slot-value">{it?.value ?? "—"}</span>
-                    <span className={`tag slot-tag-${status}`}>{STATUS_TEXT[status]}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </section>
-
-      <aside className="chat">
-        <div className="chat-header">
-          <strong>Working with ARCHES</strong>
-          <span className="meta">
-            {busy ? "Reading your answer" : stage === "confirming" ? "Confirming the brief" : stage === "done" ? "Brief confirmed" : "Understanding your request"}
-          </span>
-        </div>
-        <div className="chat-log">
-          {messages.map((m, i) => (
-            <div key={i} className={`msg ${m.role}`}>
-              <span className="who">{m.role === "user" ? "You" : "ARCHES"}</span>
-              <p style={{ whiteSpace: "pre-line" }}>{m.text}</p>
-            </div>
-          ))}
-          {!busy && stage === "asking" && turn?.next_question?.options.length ? (
-            <div className="options">
-              {turn.next_question.options.map((o) => (
-                <button key={o} type="button" className="chip" onClick={() => send(o)}>{o}</button>
-              ))}
-            </div>
-          ) : null}
-          {!busy && stage === "confirming" ? (
-            <div className="options">
-              <button type="button" className="primary" onClick={() => send("Yes, that's right.")}>Looks right</button>
-            </div>
-          ) : null}
-          {busy && <p className="meta">Arches is reading…</p>}
-          {error && <p className="note">{error}</p>}
-        </div>
-        {stage !== "done" ? (
-          <div className="composer">
-            <form onSubmit={(e) => { e.preventDefault(); if (draft.trim()) send(draft.trim()); }}>
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={stage === "confirming" ? "Correct anything that's off" : "Answer in your own words"}
-                disabled={busy}
-              />
-            </form>
-            {stage === "asking" && turn ? (
-              <button type="button" className="link-button" onClick={() => send("", { forceSummary: true })} disabled={busy}>
-                That's all I have, summarize
-              </button>
-            ) : null}
-          </div>
+          </section>
         ) : null}
-      </aside>
+      </div>
+
+      {stage !== "done" ? (
+        <div className="intake-composer">
+          <form onSubmit={(e) => { e.preventDefault(); if (draft.trim()) send(draft.trim()); }}>
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={stage === "confirming" ? "Correct anything that's off" : "Answer in your own words"}
+              disabled={busy}
+            />
+          </form>
+          {stage === "asking" && turn ? (
+            <button type="button" className="link-button" onClick={() => send("", { forceSummary: true })} disabled={busy}>
+              That's all I have, summarize
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

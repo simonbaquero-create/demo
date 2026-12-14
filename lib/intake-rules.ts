@@ -8,7 +8,7 @@ export function applyIntakeRules(
   turn: IntakeTurn,
   req: Pick<IntakeRequest, "stage" | "questionsAsked" | "forceSummary">,
 ): IntakeResponse {
-  const base = { language: turn.language, project_title: turn.project_title, items: turn.items, questions_asked: req.questionsAsked };
+  const base = { language: turn.language, project_title: turn.project_title, questions_asked: req.questionsAsked };
 
   // The client has answered the playback: apply corrections and hand off. No new questions.
   if (req.stage === "confirming") {

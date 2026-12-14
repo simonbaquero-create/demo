@@ -2,7 +2,7 @@
 
 Next.js + Claude Agent SDK. Two screens are live:
 
-- **Home and intake (Figma 01 → 01a)**, at `/`: the client proposes a project in their own words. The `client-request-intake` skill asks up to 5 follow-up questions, plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
+- **Home and intake (Figma 01 → 01a)**, at `/`: the client proposes a project in their own words. The `client-request-intake` skill asks up to 5 follow-up questions (using quick web searches to make them precise), plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
 - **Editable chart box (Figma 02a)**, at `/projects/vietnam-e2w/proposal`: the consultant writes what chart they want, the agent rebuilds it from the project's own labelled data, and the chat explains why that chart fits the slide.
 
 ## Run it
@@ -22,11 +22,12 @@ The rules live in the skill, not in the code: `.claude/skills/client-request-int
 
 ```
 Home box / answers (components/HomeIntake.tsx)
-  └─ POST /api/intake { messages, stage, questionsAsked, forceSummary }     app/api/intake/route.ts
+  └─ POST /api/intake { messages, stage, questionsAsked, forceSummary }  → server-sent events   app/api/intake/route.ts
        └─ runIntakeAgent()                                                    lib/agent/intake-agent.ts
             query("/client-request-intake …") with settingSources: ["project"],
-            skills: ["client-request-intake"], tools: ["Skill"]  → no shell, files or web
-            output = IntakeTurn: the 5 items, reply, next question, playback summary, brief
+            skills: ["client-request-intake"], tools: ["Skill", "WebSearch"]  → no shell or files
+            each web search streams to the screen as "Looking up: …"
+            output = IntakeTurn: reply, next question, playback summary, brief
        └─ applyIntakeRules(): enforces the skill's flow in code                lib/intake-rules.ts
             ask (one question per turn, at most 5) → confirm (doesn't count) → done
        └─ on "done": projectStore.create(brief)                               lib/store/projects.ts

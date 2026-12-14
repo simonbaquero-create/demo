@@ -18,15 +18,8 @@ const brief: IntakeTurn["brief"] = {
 const turn: IntakeTurn = {
   language: "en",
   project_title: "Vietnam EV two-wheeler battery market",
-  items: {
-    decision: { value: null, status: "unconfirmed" },
-    background: { value: null, status: "unconfirmed" },
-    want_to_know: { value: "Key players at each step", status: "stated" },
-    scope: { value: "Vietnam e-2W batteries", status: "stated" },
-    client_department: { value: null, status: "unconfirmed" },
-  },
   reply: "You want to see who plays at each step of the chain.",
-  next_question: { item: "decision", text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"] },
+  next_question: { text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"] },
   summary: "You're looking at Vietnam's e-two-wheeler battery chain and its key players.",
   confirmation: null,
   brief,
@@ -35,7 +28,7 @@ const turn: IntakeTurn = {
 test("asks one question while under the cap", () => {
   const r = applyIntakeRules(turn, { stage: "asking", questionsAsked: 0, forceSummary: false });
   assert.equal(r.stage, "asking");
-  assert.equal(r.next_question?.item, "decision");
+  assert.equal(r.next_question?.text, "What decision will this feed?");
   assert.equal(r.questions_asked, 1);
   assert.equal(r.brief, null);
 });
