@@ -13,10 +13,10 @@ export type ProposalEvent =
   | { type: "proposal"; proposal: Proposal }
   | { type: "error"; message: string };
 
-/** The skill's synthesis-methods reference. The agent has no file tools, so it travels in the prompt. */
-function synthesisMethods(): string {
+/** The skill's references. The agent has no file tools, so they travel in the prompt. */
+function reference(name: string): string {
   try {
-    return readFileSync(path.join(process.cwd(), ".claude/skills", PROPOSAL_SKILL, "references/synthesis-methods.md"), "utf8");
+    return readFileSync(path.join(process.cwd(), ".claude/skills", PROPOSAL_SKILL, "references", name), "utf8");
   } catch {
     return "";
   }
@@ -49,8 +49,10 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     "Write the proposal in the consultant's voice to their client. Don't pitch Arches or expert calls inside it; put every open question in the gaps list, which the next screen turns into proposed expert calls.",
     "Return the whole proposal through the structured output.",
   ];
-  const methods = synthesisMethods();
+  const methods = reference("synthesis-methods.md");
   if (methods) lines.push("", "references/synthesis-methods.md (apply it to the issue tree, evidence scores, estimates, conclusions and executive summary):", methods);
+  const charts = reference("chart-rules.md");
+  if (charts) lines.push("", "references/chart-rules.md (apply it to every exhibit and suggested exhibit; exhibits are checked against it in code):", charts);
 
   if (mode === "rework" && project.proposal) {
     const { model_version, current } = project.proposal;

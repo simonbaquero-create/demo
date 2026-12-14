@@ -1,7 +1,7 @@
 "use client";
 
 import type { Path } from "@/lib/edits";
-import { type Proposal, SECTION_ORDER, SourceTag } from "@/lib/schemas/proposal";
+import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import { ExhibitEditor, SuggestedExhibits } from "./ExhibitEditor";
 import { getIn, Num, RemoveBtn, RowTable, Select, Text, TextList, useEd } from "./fields";
 
@@ -16,12 +16,31 @@ export function tagClass(tag: string) {
   return `stag stag-${tag.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 }
 
+/** What each source tag means: shown on hover and in the legend above the sections. */
+export const TAG_MEANING: Record<string, string> = {
+  Public: "Built from public sources: web, reports, filings, statistics.",
+  Arches: "Built from Arches data (transcripts, past screening answers).",
+  "Public + Arches": "Built from public sources and Arches data.",
+  Gap: "Not enough evidence yet. See “Gaps to close” for what's missing.",
+  "Your team": "Placeholder for your own team's input (marked SAMPLE).",
+};
+
+/** Read-only label: where this section's content comes from. Arches sets it; it updates on rework. */
+export function SourceBadge({ tag }: { tag: string }) {
+  return (
+    <span className={tagClass(tag)} title={TAG_MEANING[tag] ?? ""}>
+      Source: {tag}
+    </span>
+  );
+}
+
 function SectionHead({ k, label }: { k: Key; label: string }) {
+  const { draft } = useEd();
   return (
     <header className="psec-head">
       <div className="psec-top">
         <h2 className="psec-num">{label}</h2>
-        <Select p={[k, "tag"]} options={SourceTag.options} />
+        <SourceBadge tag={String(getIn(draft, [k, "tag"]))} />
       </div>
       <Text p={[k, "heading"]} className="psec-heading" single placeholder="Section heading" />
       <Text p={[k, "so_what"]} className="psec-sowhat" placeholder="So what: the conclusion for the client" />
@@ -90,12 +109,12 @@ function Estimates() {
             <RowTable
               p={[...p, "approaches"]}
               cols={[
-                { key: "name", label: "Approach", kind: "text", width: "110px" },
-                { key: "method", label: "Calculation", kind: "text" },
-                { key: "inputs", label: "Inputs and sources", kind: "text" },
-                { key: "buildable", label: "Built", kind: "bool", width: "56px" },
-                { key: "low", label: "Low", kind: "num", width: "90px" },
-                { key: "high", label: "High", kind: "num", width: "90px" },
+                { key: "name", label: "Approach", kind: "text", width: "13%" },
+                { key: "method", label: "Calculation", kind: "text", width: "40%" },
+                { key: "inputs", label: "Inputs and sources", kind: "text", width: "27%" },
+                { key: "buildable", label: "Built", kind: "bool", width: "48px" },
+                { key: "low", label: "Low", kind: "num", width: "72px" },
+                { key: "high", label: "High", kind: "num", width: "72px" },
               ]}
               blank={{ name: "", method: "", inputs: "", buildable: true, low: null, high: null }}
               addLabel="Add approach"
@@ -133,11 +152,11 @@ function KeyQuestions() {
           <RowTable
             p={["key_questions", "questions", i, "sub_questions"]}
             cols={[
-              { key: "id", label: "ID", kind: "text", width: "64px" },
-              { key: "text", label: "Sub-question", kind: "text" },
-              { key: "issue_type", label: "Type", kind: "select", options: ["numbers", "regulation", "judgement"], width: "110px" },
-              { key: "answer_criterion", label: "What would answer it", kind: "text" },
-              { key: "main_source", label: "Main source", kind: "select", options: ["desk", "expert interview", "both"], width: "130px" },
+              { key: "id", label: "ID", kind: "text", width: "52px" },
+              { key: "text", label: "Sub-question", kind: "text", width: "34%" },
+              { key: "issue_type", label: "Type", kind: "select", options: ["numbers", "regulation", "judgement"], width: "104px" },
+              { key: "answer_criterion", label: "What would answer it", kind: "text", width: "34%" },
+              { key: "main_source", label: "Main source", kind: "select", options: ["desk", "expert interview", "both"], width: "124px" },
             ]}
             blank={{ id: `Q${i + 1}.${qs[i].sub_questions.length + 1}`, text: "", issue_type: "numbers", answer_criterion: "", main_source: "desk" }}
             addLabel="Add sub-question"
@@ -268,14 +287,14 @@ const BODIES: Record<Key, () => React.ReactNode> = {
     <RowTable
       p={["hypotheses", "rows"]}
       cols={[
-        { key: "q_id", label: "Q", kind: "text", width: "64px" },
-        { key: "hypothesis", label: "Hypothesis", kind: "text" },
-        { key: "evidence", label: "Evidence so far", kind: "text" },
-        { key: "evidence_source", label: "Source", kind: "text", width: "110px" },
-        { key: "evidence_score", label: "Score /5", kind: "num", width: "76px" },
-        { key: "confidence", label: "Confidence", kind: "select", options: ["High", "Med", "Low"], width: "96px" },
-        { key: "cannot_say", label: "What we can't say yet", kind: "text" },
-        { key: "expert_validation", label: "Expert must validate", kind: "text" },
+        { key: "q_id", label: "Q", kind: "text", width: "48px" },
+        { key: "hypothesis", label: "Hypothesis", kind: "text", width: "20%" },
+        { key: "evidence", label: "Evidence so far", kind: "text", width: "18%" },
+        { key: "evidence_source", label: "Source", kind: "text", width: "10%" },
+        { key: "evidence_score", label: "Score /5", kind: "num", width: "60px" },
+        { key: "confidence", label: "Confidence", kind: "select", options: ["High", "Med", "Low"], width: "84px" },
+        { key: "cannot_say", label: "What we can't say yet", kind: "text", width: "18%" },
+        { key: "expert_validation", label: "Expert must validate", kind: "text", width: "18%" },
       ]}
       blank={{ q_id: "", hypothesis: "", evidence: "", evidence_source: "", evidence_score: 0, confidence: "Low", cannot_say: "", expert_validation: "" }}
       addLabel="Add hypothesis"
@@ -320,6 +339,13 @@ export function GapsList() {
 export function ExecutiveSummary() {
   return (
     <section id="sec-summary" className="psec summary reveal" style={{ "--i": 0 } as React.CSSProperties}>
+      <p className="tag-legend">
+        Each section is labelled with its source:{" "}
+        {Object.keys(TAG_MEANING).map((t) => (
+          <span key={t} className={tagClass(t)} title={TAG_MEANING[t]}>{t}</span>
+        ))}
+        <span className="muted"> Hover a label for what it means.</span>
+      </p>
       <div className="psec-top">
         <h2 className="psec-num">Executive summary</h2>
       </div>

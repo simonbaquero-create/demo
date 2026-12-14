@@ -1,3 +1,4 @@
+import { checkExhibit } from "./exhibit-sanity";
 import type { Exhibit, Proposal } from "./schemas/proposal";
 
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(1e-9, Math.abs(b) * 0.005);
@@ -43,6 +44,9 @@ export function verifyExhibit(next: Exhibit, proposal: Proposal): { problems: st
   }
   if (newFigures.length && (!next.source.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(next.accessed))) {
     problems.push(`New figures (${newFigures.slice(0, 5).join(", ")}${newFigures.length > 5 ? "…" : ""}) have no source and access date.`);
+  }
+  for (const i of checkExhibit(next)) {
+    if (i.severity === "fix" && !problems.some((p) => p.includes(i.message))) problems.push(`${i.rule}: ${i.message}`);
   }
   return { problems, newFigures };
 }

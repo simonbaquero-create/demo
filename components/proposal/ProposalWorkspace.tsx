@@ -8,7 +8,7 @@ import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import type { ProposalState } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
 import { ProposalCtx } from "./ExhibitEditor";
-import { Ed } from "./fields";
+import { Ed, useAutosize } from "./fields";
 import { ExecutiveSummary, GapsList, ProposalSections, tagClass } from "./Sections";
 
 type RunEvent = { type: "progress"; label: string } | { type: "saved"; checks: CheckResult } | { type: "error"; message: string };
@@ -197,14 +197,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
             Drafted by Arches {new Date(state.generated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · Click any text, cell or tag to edit it
           </p>
-          <textarea
-            className="ed ptitle"
-            aria-label="Proposal title"
-            value={draft.title}
-            rows={1}
-            disabled={locked}
-            onChange={(e) => update(["title"], e.target.value.replace(/\n/g, " "))}
-          />
+          <TitleField value={draft.title} disabled={locked} onChange={(v) => update(["title"], v)} />
           {checks && !checks.ok && (
             <div className="checks" role="status">
               <strong>Check before sending</strong>
@@ -314,5 +307,23 @@ export function RunLog({ running, progress, error, onStop }: { running: string |
       )}
       {error && <p className="note">{error}</p>}
     </div>
+  );
+}
+
+/** The proposal title: wraps onto as many lines as it needs. */
+function TitleField({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useAutosize(ref, value);
+  return (
+    <textarea
+      ref={ref}
+      className="ed ptitle"
+      aria-label="Proposal title"
+      value={value}
+      rows={1}
+      disabled={disabled}
+      onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+      onChange={(e) => onChange(e.target.value.replace(/\n/g, " "))}
+    />
   );
 }

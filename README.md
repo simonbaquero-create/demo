@@ -101,6 +101,20 @@ Nothing reaches experts automatically.
   - If the request needs new data, it may search the web, but every new figure needs a source and an access date (`lib/verify-exhibit.ts`).
   - The redraw is applied as the consultant's own edit, so it autosaves and counts as their decision when the proposal is reworked.
 
+## Chart and table checks
+
+Every exhibit is checked against the ES Toolkit's chart and table rules (es-deck `review-points.md` §3–4 and `visual-patterns.md`), written up in `.claude/skills/research-desk-proposal/references/chart-rules.md`.
+- **The agents follow the rules.** Both the proposal agent and the redraw agent get them in their prompts.
+- **Code checks them** (`lib/exhibit-sanity.ts`):
+  - unit, period, source and access date;
+  - a message title, not a topic;
+  - rankings sorted largest first, years in order;
+  - at most 4 series and 12 categories;
+  - mixed-unit values, negatives in stacked bars, shares that don't add to 100;
+  - in tables: units in the header, thousands separators, empty cells.
+- **Where results show.** On each exhibit as "Chart check: N to fix, N to check". Anything that must be fixed also rolls up into "Check before sending".
+- **Rendering follows the ES conventions:** axes start at 0, labels use thousands separators, table rows are numbered, numeric columns are right-aligned.
+
 ## Design notes
 
 - **One type scale** (page title, section title, subtitle, body, caption), with no decorative uppercase.

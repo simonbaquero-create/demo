@@ -443,3 +443,64 @@ input.is-edited { outline: 2px solid var(--edit-line); }
 .open-point { display: grid; gap: 6px; }
 .open-point-q { margin: 0; font-size: 13px; font-weight: 600; }
 .chip.choice.skip { color: var(--muted); border-style: dashed; }
+/* Long text always wraps and shows in full */
+.ed { overflow-wrap: anywhere; word-break: normal; white-space: pre-wrap; }
+textarea.ed { overflow-y: hidden; min-height: 1.6em; }
+.ed-table td { min-width: 70px; }
+.ed-table td .ed { min-height: 1.6em; }
+.ed-table th .ed, .ed-table.grid td .ed { min-width: 64px; }
+.ed-table.grid th { min-width: 72px; }
+/* Wrap at word boundaries; only break a word if it can't fit on its own line */
+.ed { overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+/* Narrower windows: give the document the width (outline hides; the steps bar still navigates) */
+@media (max-width: 1279px) {
+  .pwork { grid-template-columns: minmax(0, 1fr) 250px; }
+  .poutline { display: none; }
+}
+@media (max-width: 1023px) {
+  .pwork { grid-template-columns: minmax(0, 1fr); }
+  .prework { position: static; border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+  .project-head { flex-direction: column; }
+  .cg-body { grid-template-columns: minmax(0, 1fr); }
+  .cg-gaps { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .cg-methods, .cg-detail, .cg-lower { grid-template-columns: minmax(0, 1fr); }
+  .cg-who { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+}
+/* ES chart/table check on each exhibit */
+.sanity { margin-top: 8px; font-size: 12px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.sanity summary { cursor: pointer; color: var(--muted); }
+.sanity ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; line-height: 1.5; }
+.sanity-fix { color: #b3261e; }
+.sanity-check { color: var(--warn-ink); }
+.ed-table .col-n { width: 32px; text-align: center; color: var(--muted); font-size: 11px; font-weight: 600; padding-top: 7px; }
+.ed-table td.num .ed { text-align: right; }
+.psec-top .stag { font-size: 11px; padding: 2px 8px; border-radius: 10px; cursor: help; }
+.tag-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin: 0 0 12px; }
+.tag-legend .stag { cursor: help; }
+/* Editable fields inside flex rows: share the row instead of taking 100% each */
+.qrow > .ed, .exhibit-head > .ed, .ed-list-row > .ed, .cell-row > .ed, .segment-head > .ed, .cg-head-text > .ed { flex: 1 1 auto; width: auto; min-width: 0; }
+.qrow > .qid { flex: 0 0 56px; width: 56px; margin-left: -7px; }
+.qrow > .qtext { margin-left: 0; }
+.qrow { align-items: flex-start; gap: 4px; }
+/* No auto-hyphenation (it split words like "packag-ing"); wide tables scroll instead of squashing */
+.ed { hyphens: manual; }
+.ed-table { table-layout: fixed; min-width: 640px; }
+.ed-table-wrap { overflow-x: auto; }
+.ed-table th { overflow-wrap: break-word; }
+/* Mid-size windows: one column; the edit/rework panel sits above the document, tables fit the width */
+.ed-table { min-width: 0; }
+@media (max-width: 1279px) {
+  .pwork { grid-template-columns: minmax(0, 1fr); }
+  .prework { position: static; order: -1; border-left: 0; padding-left: 0; border-bottom: 1px solid var(--line); padding-bottom: 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 24px; align-items: start; }
+  .prework > * { grid-column: 1; }
+  .prework > .nextstep, .prework > .edit-list { grid-column: 2; grid-row: 1 / span 6; border-top: 0; padding-top: 0; }
+}
+@media (max-width: 860px) {
+  .prework { grid-template-columns: minmax(0, 1fr); }
+  .prework > .nextstep, .prework > .edit-list { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 1279px) {
+  .prework > .edit-list { grid-column: 1; grid-row: auto; }
+  .prework > .nextstep { grid-row: 1 / span 6; }
+}

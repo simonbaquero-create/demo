@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { Path } from "@/lib/edits";
 
 /** Editing context: the draft, a path-based setter, and which paths differ from Arches' draft. */
@@ -38,17 +38,39 @@ export function useEdited(path: Path) {
   return isEdited(useEd().edited, path);
 }
 
+/**
+ * Grows a textarea to fit all of its text. Re-measures when the text changes, when the box's
+ * width changes (table columns settle after layout, window resizes) and once web fonts load,
+ * so long text is never clipped.
+ */
+export function useAutosize(ref: RefObject<HTMLTextAreaElement | null>, value: string) {
+  const fit = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "0";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  };
+  useLayoutEffect(fit, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Refit on any resize (width changes, a closed <details> opening). Fitting sets the same height
+    // on the next pass, so this settles immediately instead of looping.
+    const ro = new ResizeObserver(() => {
+      if (el.scrollHeight > el.clientHeight + 2 || el.clientHeight > el.scrollHeight + 4) fit();
+    });
+    ro.observe(el);
+    document.fonts?.ready.then(fit).catch(() => {});
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /** Auto-growing text field that reads like text until you click into it. */
 export function Text({ p, placeholder, className = "", single }: { p: Path; placeholder?: string; className?: string; single?: boolean }) {
   const { draft, update, edited, locked } = useEd();
   const ref = useRef<HTMLTextAreaElement>(null);
   const value = String(getIn(draft, p) ?? "");
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "0";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
+  useAutosize(ref, value);
   return (
     <textarea
       ref={ref}

@@ -22,6 +22,8 @@ This skill adapts the ES proposal standard (so-what lines, dense pages, consiste
 - write conclusions and the storyline.
 The rules below point to it.
 
+**Read `references/chart-rules.md` before building any exhibit.** It holds the ES Toolkit's chart and table rules: choose the chart from the message; axes from 0; units and periods; at most 4 series; units in table headers; numbered rows. Every exhibit is checked against them in code.
+
 ## Inputs
 
 1. **Intake brief (first screen).** What the consultant said about their client's request: who the client is, their context, the decision, the scope. Don't ask these again. If something essential is missing, list it as a Gap.

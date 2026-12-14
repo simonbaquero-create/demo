@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { Exhibit, type Proposal } from "../schemas/proposal";
@@ -26,7 +28,16 @@ Rules:
 - Never estimate or invent numbers. Never mix bases (units vs value, different years) in one chart without saying so in note.
 - Keep the section's MECE cut and one message per chart. State unit and year.
 - If part of the request can't be supported, list it in unsupported and build the closest honest exhibit.
-- rationale: two or three plain sentences explaining why this exhibit suits the section's message.`;
+- rationale: two or three plain sentences explaining why this exhibit suits the section's message.
+- Follow the chart and table rules below (from the ES Toolkit). The result is checked against them.`;
+
+function chartRules(): string {
+  try {
+    return readFileSync(path.join(process.cwd(), ".claude/skills/research-desk-proposal/references/chart-rules.md"), "utf8");
+  } catch {
+    return "";
+  }
+}
 
 /** Redraws exhibit `index` of section 1 from the consultant's request. */
 export async function* runExhibitAgent(opts: {
@@ -74,7 +85,7 @@ export async function* runExhibitAgent(opts: {
     for await (const message of query({
       prompt: `The consultant wrote this on the exhibit "${current?.title ?? ""}":\n"""${request}"""`,
       options: {
-        systemPrompt: SYSTEM_PROMPT,
+        systemPrompt: `${SYSTEM_PROMPT}\n\n${chartRules()}`,
         model: opts.model || undefined,
         tools: ["WebSearch", "WebFetch"],
         mcpServers: { [SERVER]: server },

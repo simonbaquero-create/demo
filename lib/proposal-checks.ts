@@ -1,3 +1,4 @@
+import { checkExhibit } from "./exhibit-sanity";
 import type { Proposal } from "./schemas/proposal";
 
 export interface CheckResult {
@@ -64,6 +65,11 @@ export function checkProposal(p: Proposal): CheckResult {
       problems.push(`Estimate "${e.metric}": approaches diverge by more than 1.5× with no explanation.`);
     if (e.independence === "low" && e.confidence === "High") problems.push(`Estimate "${e.metric}": approaches aren't independent, so confidence can't be High.`);
     if (!e.cannot_say.trim()) problems.push(`Estimate "${e.metric}": "what we can't say yet" is empty.`);
+  });
+
+  // ES chart and table rules: anything that must be fixed rolls up here (the rest shows on the exhibit)
+  p.background.exhibits.forEach((e) => {
+    for (const i of checkExhibit(e)) if (i.severity === "fix" && !/^(Source|Access date|No data|Empty table|Shape)$/.test(i.rule)) problems.push(`Exhibit "${e.title}": ${i.message}`);
   });
 
   // Exhibits sourced, dated and well-formed

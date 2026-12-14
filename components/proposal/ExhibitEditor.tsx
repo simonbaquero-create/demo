@@ -3,6 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import type { Path } from "@/lib/edits";
 import { readEvents } from "@/lib/stream-events";
+import { checkExhibit, fmtValue } from "@/lib/exhibit-sanity";
 import type { Exhibit } from "@/lib/schemas/proposal";
 import { getIn, Num, RemoveBtn, Select, Text, useEd } from "./fields";
 
@@ -133,7 +134,7 @@ function ExhibitChart({ e }: { e: Exhibit }) {
               />
               {vals(s).map((v, i) => (
                 <text key={i} x={L + slot * i + slot / 2} y={y(v) - 6} textAnchor="middle" className="val val-in" style={{ animationDelay: `${400 + i * 80}ms` }}>
-                  {s.values[i] ?? ""}
+                  {fmtValue(s.values[i])}
                 </text>
               ))}
             </g>
@@ -146,7 +147,7 @@ function ExhibitChart({ e }: { e: Exhibit }) {
                 <g key={`${si}-${i}`}>
                   <rect className="bar-grow" x={x} width={bw - 2} style={{ y: y(v), height: H - B - y(v), animationDelay: `${(i * e.series.length + si) * 60}ms` }} fill={PALETTE[si % PALETTE.length]} />
                   <text x={x + (bw - 2) / 2} y={y(v) - 4} textAnchor="middle" className="val val-in" style={{ animationDelay: `${(i * e.series.length + si) * 60 + 300}ms` }}>
-                    {s.values[i] ?? ""}
+                    {fmtValue(s.values[i])}
                   </text>
                 </g>
               );
@@ -165,7 +166,7 @@ function ExhibitChart({ e }: { e: Exhibit }) {
                   return <rect key={si} className="bar-grow" x={x} width={bw} style={{ y: top, height: h, animationDelay: `${i * 70}ms` }} fill={PALETTE[si % PALETTE.length]} />;
                 })}
                 <text x={x + bw / 2} y={y(acc) - 4} textAnchor="middle" className="val">
-                  {Math.round(acc * 10) / 10}
+                  {fmtValue(acc)}
                 </text>
               </g>
             );
@@ -263,6 +264,14 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
   const { draft, update, locked } = useEd();
   const e = getIn(draft, p) as Exhibit;
   const isTable = e.kind === "table";
+  const issues = checkExhibit(e);
+  // Right-align columns that are mostly numbers (ES table rule: numbers right, text left).
+  const numericCols = new Set(
+    e.columns.map((_, c) => c).filter((c) => {
+      const cells = e.rows.map((r) => (r[c] ?? "").trim()).filter(Boolean);
+      return cells.length > 0 && cells.filter((x) => /^[-+]?[\d.,]+\s*(%|x|×)?$/.test(x)).length >= cells.length / 2;
+    }),
+  );
 
   const setCats = (cats: string[]) => update(p, { ...e, categories: cats });
   const addCategory = () =>
@@ -304,6 +313,7 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
             <table className="ed-table grid">
               <thead>
                 <tr>
+                  <th className="col-n" aria-label="Row number">#</th>
                   {e.columns.map((_, ci) => (
                     <th key={ci}>
                       <div className="cell-row">
@@ -322,8 +332,9 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
               <tbody>
                 {e.rows.map((r, ri) => (
                   <tr key={ri}>
+                    <td className="col-n">{ri + 1}</td>
                     {r.map((_, ci) => (
-                      <td key={ci}>
+                      <td key={ci} className={numericCols.has(ci) ? "num" : undefined}>
                         <Text p={[...p, "rows", ri, ci]} placeholder={/^to confirm with experts/i.test(e.note) ? "From experts" : "Add text"} />
                       </td>
                     ))}
@@ -398,6 +409,20 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
         <span>Accessed</span> <Text p={[...p, "accessed"]} single placeholder="YYYY-MM-DD" />
       </div>
       <Text p={[...p, "note"]} className="exhibit-note" placeholder="Caveats (optional)" />
+      {issues.length > 0 && (
+        <details className="sanity" open={issues.some((i) => i.severity === "fix")}>
+          <summary>
+            Chart check: {issues.filter((i) => i.severity === "fix").length} to fix, {issues.filter((i) => i.severity === "check").length} to check
+          </summary>
+          <ul>
+            {issues.map((i, k) => (
+              <li key={k} className={`sanity-${i.severity}`}>
+                <strong>{i.rule}.</strong> {i.message}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
