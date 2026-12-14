@@ -78,8 +78,8 @@ function createServer(project: StoredProject, candidates: Record<string, Candida
             const rows = r.profiles.map((p, i) => {
               const ref = `S${searchNo}-${String(i + 1).padStart(2, "0")}`;
               const location = [p.city, p.country].filter(Boolean).join(", ");
-              candidates[ref] = { crustdata_id: p.crustdata_id, segment_query: q, title: p.title, company: p.company, location, current_since: p.current_since, fit: p.fit };
-              return { ref, title: p.title, headline: p.headline, company: p.company, location, in_role_since: p.current_since?.slice(0, 7) ?? null, fit: p.fit };
+              candidates[ref] = { crustdata_id: p.crustdata_id, segment_query: q, title: p.title, company: p.company, location, current_since: p.current_since, fit: p.fit, history: p.history };
+              return { ref, title: p.title, headline: p.headline, company: p.company, location, in_role_since: p.current_since?.slice(0, 7) ?? null, fit: p.fit, work_history: p.history.slice(0, 6) };
             });
             return {
               content: [
@@ -102,6 +102,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     "",
     "You are inside Arches Research Desk. The reader is a consultant who just drafted a proposal to their own client. Call get_proposal first, then for every gap propose a method (ai_interview, b2b_survey or expert_call), draft questions and a target profile, and search Crustdata.",
     "Each gap comes with an independent web re-check (recheck) and a priority (relevance × scarcity of online data). Order gap_plans by priority, highest first. For a gap the re-check found answered online, say so in why_method and propose the lightest method, or none if the public data is enough; spend searches and experts on high-priority gaps.",
+    "Group gaps into 2-5 expert profiles so one type of expert closes as many gaps as it credibly can; flag profiles with no good matches as custom_recruit. Prefer individual experts who can answer several gaps.",
     "Return the plan through the structured output. Use only refs that crustdata_search returned in this run.",
   ];
   const prev = project.expert_calls;

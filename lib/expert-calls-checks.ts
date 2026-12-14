@@ -15,6 +15,9 @@ export function checkExpertCalls(plan: ExpertCallsPlan, knownRefs: Set<string>, 
     listed.add(e.ref);
     if (CONTACT.test([e.title, e.company, e.why_relevant].join(" "))) problems.push(`Expert ${e.ref} contains a link or contact detail.`);
   }
+  const inProfiles = new Set(plan.profiles.flatMap((p) => p.gap_ids));
+  for (let g = 1; g <= gapCount; g++) if (plan.profiles.length && !inProfiles.has(g)) problems.push(`Gap ${g} isn't covered by any expert profile.`);
+  for (const p of plan.profiles) for (const r of p.expert_refs) if (!listed.has(r)) problems.push(`Profile "${p.label}" names expert ${r}, who isn't in the expert list.`);
   const planned = new Set(plan.gap_plans.map((g) => g.gap_id));
   for (let g = 1; g <= gapCount; g++) if (!planned.has(g)) problems.push(`Gap ${g} has no plan.`);
   for (const g of plan.gap_plans) {

@@ -21,7 +21,7 @@ test("profiles keep role data and drop names, links and contact details", () => 
 });
 
 test("people at the client are hidden", () => {
-  const base = { crustdata_id: "1", title: "", headline: "", country: "", city: "", current_since: null, fit: null };
+  const base = { crustdata_id: "1", title: "", headline: "", country: "", city: "", current_since: null, fit: null, history: [] };
   const { kept, hidden } = hideConflicts([{ ...base, company: "Client Robotics GmbH" }, { ...base, company: "Other" }], ["Client Robotics"]);
   assert.equal(kept.length, 1);
   assert.equal(hidden, 1);
@@ -50,4 +50,20 @@ test("search sends the documented request and nothing else", async () => {
 test("company falls back to the headline when employment isn't requested", () => {
   const p = toExpertProfile({ basic_profile: { current_title: "Sales Director", headline: "Sales Director at Regional Automation Co | Cobots & AMRs" } });
   assert.equal(p.company, "Regional Automation Co");
+});
+
+test("work history: current roles first, then past, with periods", () => {
+  const p = toExpertProfile({
+    experience: {
+      employment_details: {
+        current: [{ title: "Ortho-k Product Manager", name: "Lens Maker KK", start_date: "2021-04-01" }],
+        past: [{ title: "Sales Rep", name: "Contact Lens Co", start_date: "2015-01-01", end_date: "2021-03-01" }, { title: "Optometrist", name: "Eye Clinic" }],
+      },
+    },
+  });
+  assert.deepEqual(p.history.map((r) => [r.title, r.period, r.current]), [
+    ["Ortho-k Product Manager", "2021–now", true],
+    ["Sales Rep", "2015–2021", false],
+    ["Optometrist", "", false],
+  ]);
 });

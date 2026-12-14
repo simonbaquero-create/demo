@@ -12,6 +12,7 @@ import type { PublicExpertCalls } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
 import { Ed, RemoveBtn, Text, TextList } from "../proposal/fields";
 import { RunLog } from "../proposal/ProposalWorkspace";
+import { GapMap } from "./GapMap";
 
 type Gap = { gap: string; why_it_matters: string; who_could_answer: string; relevance: "High" | "Med" | "Low"; online_data: "none" | "thin" | "some" };
 type Check = { verdict: "still_open" | "partly_answered" | "answered_online"; findings: string; sources: { title: string; url: string }[]; online_data: "none" | "thin" | "some" } | null;
@@ -228,6 +229,18 @@ export function ExpertCallsWorkspace({
           </div>
         )}
 
+        <GapMap
+          plan={draft}
+          gaps={gaps}
+          choices={choices}
+          onJump={(gapId) => {
+            const i = plans.findIndex((g) => g.gap_id === gapId);
+            if (i >= 0) setActive(i);
+            document.getElementById("cg-decide")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+
+        <h2 id="cg-decide" className="section-title cg-decide-title">Decide gap by gap</h2>
         <div className="cg-body">
           <nav className="cg-gaps" aria-label="Gaps">
             {plans
@@ -382,46 +395,8 @@ export function ExpertCallsWorkspace({
           )}
         </div>
 
-        <section className="cg-lower">
-          <details className="cg-all">
-            <summary className="sub-title">All recommended experts ({draft.experts.length})</summary>
-            {draft.experts.length ? (
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Role</th>
-                    <th>Company</th>
-                    <th>Location</th>
-                    <th>Fit</th>
-                    <th>Gaps</th>
-                    <th>Why relevant</th>
-                    <th aria-label="Remove" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {draft.experts.map((e, i) => (
-                    <tr key={e.ref}>
-                      <td className="strong">{e.title}</td>
-                      <td>{e.company}</td>
-                      <td>{e.location}</td>
-                      <td>{e.fit}</td>
-                      <td>{e.gap_ids.join(", ")}</td>
-                      <td className="wide"><Text p={["experts", i, "why_relevant"]} /></td>
-                      <td>{!locked && <RemoveBtn onClick={() => update(["experts"], draft.experts.filter((_, j) => j !== i))} label="Remove expert" />}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="muted small">No profiles yet. {crustdataReady ? "Plan again with a note to widen the search." : "Connect Crustdata to search."}</p>
-            )}
-            {draft.uncovered_gaps.length > 0 && (
-              <div className="cg-uncovered">
-                <h4 className="sub-title">Not covered yet: Arches would recruit for these</h4>
-                <TextList p={["uncovered_gaps"]} />
-              </div>
-            )}
-          </details>
+        <section className="cg-lower cg-lower-solo">
+
 
           <div className="cg-refine">
             <h3 className="sub-title">Not quite right?</h3>

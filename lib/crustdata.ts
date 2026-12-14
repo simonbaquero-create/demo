@@ -13,7 +13,8 @@ const ENDPOINT = "https://api.crustdata.com/person/search";
  * opt-in with CRUSTDATA_INCLUDE_EMPLOYMENT=1. Without it, the company comes from the headline.
  */
 export function searchFields(): string[] {
-  return process.env.CRUSTDATA_INCLUDE_EMPLOYMENT === "1" ? ["fit", "basic_profile", "experience.employment_details.current"] : ["fit", "basic_profile"];
+  // "experience" returns current and past roles (work history); documented in the search guide's field examples.
+  return process.env.CRUSTDATA_INCLUDE_EMPLOYMENT === "1" ? ["fit", "basic_profile", "experience"] : ["fit", "basic_profile"];
 }
 
 export interface ExpertProfile {
@@ -25,6 +26,15 @@ export interface ExpertProfile {
   city: string;
   current_since: string | null;
   fit: string | null; // strong | possible | weak (semantic mode)
+  /** Current roles first, then past roles (needs CRUSTDATA_INCLUDE_EMPLOYMENT=1). */
+  history: WorkRole[];
+}
+
+export interface WorkRole {
+  title: string;
+  company: string;
+  period: string; // e.g. "2019–2023", "2021–now", or "" when Crustdata gives no dates
+  current: boolean;
 }
 
 export interface SearchResult {
@@ -33,7 +43,7 @@ export interface SearchResult {
   hidden_conflicts: number;
 }
 
-type Job = { title?: string; name?: string; start_date?: string };
+type Job = { title?: string; name?: string; start_date?: string; end_date?: string };
 type RawProfile = {
   crustdata_person_id?: string | number;
   fit?: string | null;
@@ -42,8 +52,14 @@ type RawProfile = {
     headline?: string;
     location?: { raw?: string; city?: string; country?: string };
   };
-  experience?: { employment_details?: { current?: Job[] } };
+  experience?: { employment_details?: { current?: Job[]; past?: Job[] } };
 };
+
+const yr = (d?: string) => (d && /^\d{4}/.test(d) ? d.slice(0, 4) : "");
+function toRole(j: Job, current: boolean): WorkRole {
+  const s = yr(j.start_date), e = current ? "now" : yr(j.end_date);
+  return { title: scrub(j.title), company: scrub(j.name), period: s && e ? `${s}–${e}` : s ? `${s}–` : e ? `until ${e}` : "", current };
+}
 
 const CONTACT = /(https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|\+?\d[\d\s().-]{8,}\d)/gi;
 const scrub = (s = "") => s.replace(CONTACT, "").replace(/\s{2,}/g, " ").trim();
@@ -66,6 +82,10 @@ export function toExpertProfile(raw: RawProfile): ExpertProfile {
     city: loc?.city ?? "",
     current_since: cur?.start_date ?? null,
     fit: raw.fit ?? null,
+    history: [
+      ...(raw.experience?.employment_details?.current ?? []).map((j) => toRole(j, true)),
+      ...(raw.experience?.employment_details?.past ?? []).map((j) => toRole(j, false)),
+    ].filter((r) => r.title || r.company).slice(0, 12),
   };
 }
 

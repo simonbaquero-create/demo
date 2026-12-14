@@ -28,6 +28,7 @@ export interface Candidate {
   location: string;
   current_since: string | null;
   fit: string | null;
+  history?: { title: string; company: string; period: string; current: boolean }[];
 }
 
 export interface ExpertCallsState {

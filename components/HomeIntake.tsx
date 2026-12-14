@@ -117,10 +117,9 @@ export function HomeIntake() {
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(draft.trim()); }}
           />
           <div className="home-actions">
-            <span className="tag tag-public_source">Proposal draft</span>
-            <span className="tag tag-needs_expert_validation">Expert insights to close gaps</span>
+            <span className="muted small">Ctrl + Enter to start</span>
             <span className="spacer" />
-            <button type="submit" className="primary" disabled={busy || draft.trim().length < 5}>
+            <button type="submit" className="btn btn-accent" disabled={busy || draft.trim().length < 5}>
               {busy ? "Reading…" : "Start"}
             </button>
           </div>

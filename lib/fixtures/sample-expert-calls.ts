@@ -4,6 +4,12 @@ import type { Candidate } from "../store/projects";
 /** Test and screenshot data only. Profiles are invented placeholders, not real people. */
 const mk = (ref: string, title: string, company: string, location: string, fit: string, gap_ids: number[], why: string) => ({
   ref, title, company, location, tenure: "in role since 2020", fit, why_relevant: why, gap_ids,
+  work_history: [
+    { title, company, period: "2020–now", current: true },
+    { title: "Application Engineer, cobots", company: "Robot distributor", period: "2016–2020", current: false },
+    { title: "Maintenance Engineer", company: "Packaging plant", period: "2012–2016", current: false },
+  ],
+  highlights: ["cobots", "Packaging", title.split(" ").slice(-1)[0]],
 });
 
 export const sampleExpertCalls: ExpertCallsPlan = {
@@ -27,6 +33,10 @@ export const sampleExpertCalls: ExpertCallsPlan = {
       lands_in: "Section 3 · Q1 hypothesis",
     },
   ],
+  profiles: [
+    { label: "Sales and application managers at robot integrators in Vietnam", gap_ids: [1, 2], expert_refs: ["S1-01", "S1-04"], matches_found: 96, custom_recruit: false, why: "They see order volumes by segment and how plants choose brands." },
+    { label: "Plant and operations managers at food packaging factories", gap_ids: [2], expert_refs: ["S2-03", "S2-07", "S2-09"], matches_found: 214, custom_recruit: false, why: "They decide what to automate and why." },
+  ],
   experts: [
     mk("S1-01", "Sales Director", "Regional automation integrator", "Ho Chi Minh City, Vietnam", "strong", [1, 2], "Sells both cobots and industrial arms; can size the cobot share."),
     mk("S2-03", "Plant Manager", "Food packaging manufacturer", "Binh Duong, Vietnam", "strong", [2], "Ran a packing-line automation project in 2024."),
@@ -39,5 +49,5 @@ export const sampleExpertCalls: ExpertCallsPlan = {
 };
 
 export const sampleCandidates: Record<string, Candidate> = Object.fromEntries(
-  sampleExpertCalls.experts.map((e) => [e.ref, { crustdata_id: `demo-${e.ref}`, segment_query: "", title: e.title, company: e.company, location: e.location, current_since: "2020-01-01", fit: e.fit }]),
+  sampleExpertCalls.experts.map((e) => [e.ref, { crustdata_id: `demo-${e.ref}`, segment_query: "", title: e.title, company: e.company, location: e.location, current_since: "2020-01-01", fit: e.fit, history: e.work_history }]),
 );

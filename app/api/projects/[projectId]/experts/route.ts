@@ -17,7 +17,7 @@ function pinFacts(plan: ExpertCallsPlan, candidates: Record<string, Candidate>):
     ...plan,
     experts: plan.experts.map((e) => {
       const c = candidates[e.ref];
-      return c ? { ...e, title: c.title || e.title, company: c.company || e.company, location: c.location || e.location, fit: c.fit ?? e.fit } : e;
+      return c ? { ...e, title: c.title || e.title, company: c.company || e.company, location: c.location || e.location, fit: c.fit ?? e.fit, work_history: c.history ?? [] } : e;
     }),
   };
 }

@@ -26,6 +26,18 @@ export const ExpertCallsPlan = z.object({
       lands_in: z.string().describe("Where results update the proposal, e.g. 'Section 3 · Q1 hypothesis'"),
     }),
   ),
+  profiles: z
+    .array(
+      z.object({
+        label: z.string().describe("The expert type, e.g. 'Ortho-k product or marketing managers at Japanese lens makers'"),
+        gap_ids: z.array(z.number().int()).describe("Every gap this type of expert can close; aim for several per profile"),
+        expert_refs: z.array(z.string()).describe("Refs from the experts list who fit this profile; empty if none found"),
+        matches_found: z.number().int().describe("Crustdata total_count for this profile's search, 0 if none"),
+        custom_recruit: z.boolean().describe("true if search found no good fit: Arches must recruit this type"),
+        why: z.string().describe("One line: why this vantage point can answer these gaps"),
+      }),
+    )
+    .describe("2-5 expert profiles that together cover every gap, each covering as many gaps as it credibly can"),
   experts: z
     .array(
       z.object({
@@ -37,6 +49,13 @@ export const ExpertCallsPlan = z.object({
         fit: z.string().describe("Crustdata fit: strong / possible / weak"),
         why_relevant: z.string().describe("One or two lines tied to specific gaps"),
         gap_ids: z.array(z.number().int()),
+        work_history: z
+          .array(z.object({ title: z.string(), company: z.string(), period: z.string(), current: z.boolean() }))
+          .describe("Copy the roles crustdata_search returned for this ref, unchanged (the server re-applies them)"),
+        highlights: z
+          .array(z.string())
+          .max(8)
+          .describe("Short terms from this person's titles/companies that make them relevant (e.g. 'ortho-k', 'Menicon', 'product manager')"),
       }),
     )
     .describe("The 5-10 most relevant profiles across all gaps, best first"),
