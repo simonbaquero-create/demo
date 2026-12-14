@@ -53,6 +53,7 @@ The consultant picks a method, edits, and either adds it to their workplan or se
    - Every gap belongs to at least one profile.
    - For each profile, list the matching refs and `matches_found`.
    - If a profile's search found no good fit, set `custom_recruit: true`. Arches will recruit that type.
+   - Write 2–3 **screening questions** for each profile, specific to this proposal. They confirm a candidate really has the experience before anyone books them. For example: "In the last 2 years, have you sold cobots in Vietnam? Roughly how many?" Ask about facts, not opinions.
 6. **Pick the 5–10 most relevant individual profiles across all gaps**, best first. Prefer people who can answer several gaps, and list every gap each person can answer in `gap_ids`. Rank them by:
    - how many important gaps they can answer;
    - Crustdata fit;
@@ -64,6 +65,13 @@ The consultant picks a method, edits, and either adds it to their workplan or se
 7. **Where the results land.** Name the question the results will update, for example "Section 3 · Q2 hypothesis". Its evidence score and confidence will update, and so will its estimate if the gap is a figure.
 8. **Refine suggestions.** Add 3–4 short, one-click refinements specific to this plan, for example "Only Ho Chi Minh City" or "Add a buyer from a beverage bottler".
 9. **Uncovered gaps.** List any gap no profile covers well, and the profile Arches would recruit for it.
+
+## Re-plans with feedback
+
+The consultant can mark experts "More like this" or "Not relevant" with one click. On a re-plan:
+- search again for people similar to the "more" experts;
+- drop the "not relevant" ones and avoid similar profiles;
+- keep the gaps they cover covered.
 
 ## Writing
 

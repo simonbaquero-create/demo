@@ -133,6 +133,24 @@ export function Check({ p, label }: { p: Path; label: string }) {
   );
 }
 
+/** A boolean shown as two plain words (e.g. "Calculated" / "Missing inputs"). */
+export function YesNo({ p, yes, no, values }: { p: Path; yes: string; no: string; values?: [string, string] }) {
+  const { draft, update, edited, locked } = useEd();
+  const raw = getIn(draft, p);
+  const v = values ? raw === values[0] : Boolean(raw);
+  return (
+    <select
+      className={`ed ed-select yesno ${v ? "is-yes" : "is-no"} ${isEdited(edited, p) ? "is-edited" : ""}`}
+      value={v ? "yes" : "no"}
+      disabled={locked}
+      onChange={(e) => update(p, values ? (e.target.value === "yes" ? values[0] : values[1]) : e.target.value === "yes")}
+    >
+      <option value="yes">{yes}</option>
+      <option value="no">{no}</option>
+    </select>
+  );
+}
+
 /** A string[] edited as comma-separated text (e.g. Q1, Q2.1). */
 export function Csv({ p }: { p: Path }) {
   const { draft, update, edited, locked } = useEd();
@@ -183,6 +201,7 @@ export type Col =
   | { key: string; label: string; kind: "num"; width?: string }
   | { key: string; label: string; kind: "select"; options: readonly string[]; width?: string }
   | { key: string; label: string; kind: "bool"; width?: string }
+  | { key: string; label: string; kind: "yesno"; yes: string; no: string; width?: string }
   | { key: string; label: string; kind: "csv"; width?: string };
 
 /** Editable table over an array of objects: every cell, plus add and remove rows. */
@@ -225,6 +244,7 @@ export function RowTable({
                     {c.kind === "num" && <Num p={cp} onSet={onCell ? (n) => onCell(i, c.key, n) || update(cp, n) : undefined} />}
                     {c.kind === "select" && <Select p={cp} options={c.options} />}
                     {c.kind === "bool" && <Check p={cp} label={c.label} />}
+                    {c.kind === "yesno" && <YesNo p={cp} yes={c.yes} no={c.no} />}
                     {c.kind === "csv" && <Csv p={cp} />}
                   </td>
                 );

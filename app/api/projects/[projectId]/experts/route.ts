@@ -102,7 +102,9 @@ export async function PUT(req: Request, { params }: Ctx) {
   const project = await projectStore.get(projectId).catch(() => null);
   const ec = project?.expert_calls;
   if (!project || !ec) return Response.json({ error: "No plan to edit" }, { status: 404 });
-  const body = z.object({ plan: ExpertCallsPlan }).safeParse(await req.json().catch(() => null));
+  const body = z
+    .object({ plan: ExpertCallsPlan, feedback: z.record(z.string(), z.enum(["more", "less"])).optional() })
+    .safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "The edited plan is not valid" }, { status: 400 });
   const plan = pinFacts(body.data.plan, ec.candidates);
   const checks = checkExpertCalls(plan, new Set(Object.keys(ec.candidates)), project.proposal?.current.gaps.length ?? 0);
@@ -110,6 +112,6 @@ export async function PUT(req: Request, { params }: Ctx) {
   const edits = diffLeaves(ec.model_version, plan).length;
   const last = ec.history.at(-1);
   const history = last?.kind === "edited" ? [...ec.history.slice(0, -1), { at: now, kind: "edited" as const, edits }] : [...ec.history, { at: now, kind: "edited" as const, edits }];
-  await projectStore.update(project.id, { expert_calls: { ...ec, current: plan, checks, edited_at: now, history } });
+  await projectStore.update(project.id, { expert_calls: { ...ec, current: plan, checks, edited_at: now, history, feedback: body.data.feedback ?? ec.feedback } });
   return Response.json({ checks, edits });
 }

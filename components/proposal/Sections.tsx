@@ -3,7 +3,7 @@
 import type { Path } from "@/lib/edits";
 import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import { ExhibitEditor, SuggestedExhibits } from "./ExhibitEditor";
-import { getIn, Num, RemoveBtn, RowTable, Select, Text, TextList, useEd } from "./fields";
+import { getIn, Num, RemoveBtn, RowTable, Select, Text, TextList, useEd, YesNo } from "./fields";
 
 type Key = (typeof SECTION_ORDER)[number][0];
 
@@ -82,43 +82,59 @@ function Estimates({ q }: { q: number }) {
   const { draft, update, locked } = useEd();
   const base: Path = ["hypotheses", "questions", q, "estimates"];
   const list = (draft as Proposal).hypotheses.questions[q].estimates;
+  const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 1 : 0 });
   return (
-    <>
+    <div className="ests">
       {list.map((e, i) => {
         const p: Path = [...base, i];
+        const calc = e.approaches.filter((a) => a.buildable).length;
         return (
-          <div key={i} className="estimate">
-            <div className="exhibit-head">
-              <Text p={[...p, "metric"]} className="exhibit-title" single placeholder="Metric" />
-              <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
+          <div key={i} className="est">
+            <div className="est-line">
+              <span className="hq-label">Estimate</span>
+              <Text p={[...p, "metric"]} className="est-metric" single placeholder="What is estimated" />
+              <span className="est-value">
+                {fmt(e.low)}–{fmt(e.high)} {e.unit}
+                <span className="muted"> (mid {fmt(e.mid)})</span>
+              </span>
+              <span className={`conf conf-${e.confidence.toLowerCase()}`}>
+                <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
+              </span>
               {!locked && <RemoveBtn onClick={() => update(base, list.filter((_, j) => j !== i))} label="Remove estimate" />}
             </div>
-            <div className="est-range">
-              <span>Adopted range</span>
-              <Num p={[...p, "low"]} /> <span>–</span> <Num p={[...p, "high"]} />
-              <span>mid</span> <Num p={[...p, "mid"]} />
-              <Text p={[...p, "unit"]} single placeholder="unit" />
-            </div>
-            <label className="est-field">Definition <Text p={[...p, "definition"]} placeholder="Basis, year, scope, in / out" /></label>
-            <RowTable
-              p={[...p, "approaches"]}
-              cols={[
-                { key: "name", label: "Approach", kind: "text", width: "92px" },
-                { key: "method", label: "Calculation", kind: "text", width: "40%" },
-                { key: "inputs", label: "Inputs and sources", kind: "text", width: "27%" },
-                { key: "buildable", label: "Built", kind: "bool", width: "48px" },
-                { key: "low", label: "Low", kind: "num", width: "72px" },
-                { key: "high", label: "High", kind: "num", width: "72px" },
-              ]}
-              blank={{ name: "", method: "", inputs: "", buildable: true, low: null, high: null }}
-              addLabel="Add approach"
-            />
-            <div className="est-grid">
-              <label>Independence <Select p={[...p, "independence"]} options={["high", "low"]} /></label>
-              <label>Most sensitive input <Text p={[...p, "most_sensitive_input"]} single /></label>
-              <label>Why approaches differ <Text p={[...p, "divergence_note"]} placeholder="Required if they diverge by more than 1.5×" /></label>
-              <label>What we can&apos;t say yet <Text p={[...p, "cannot_say"]} /></label>
-            </div>
+            <Text p={[...p, "definition"]} className="est-def" placeholder="What exactly is counted: basis, year, scope" />
+            {e.cannot_say && <p className="est-limit">{e.cannot_say}</p>}
+            <details className="est-how">
+              <summary>
+                How we got there: {e.approaches.length} approach{e.approaches.length === 1 ? "" : "es"}, {calc} calculated
+                {e.approaches.length - calc > 0 ? `, ${e.approaches.length - calc} missing inputs` : ""}
+              </summary>
+              <RowTable
+                p={[...p, "approaches"]}
+                cols={[
+                  { key: "name", label: "Approach", kind: "text", width: "96px" },
+                  { key: "method", label: "Calculation", kind: "text", width: "34%" },
+                  { key: "inputs", label: "Inputs and sources", kind: "text", width: "28%" },
+                  { key: "buildable", label: "Status", kind: "yesno", yes: "Calculated", no: "Missing inputs", width: "128px" },
+                  { key: "low", label: "Low", kind: "num", width: "72px" },
+                  { key: "high", label: "High", kind: "num", width: "72px" },
+                ]}
+                blank={{ name: "", method: "", inputs: "", buildable: true, low: null, high: null }}
+                addLabel="Add approach"
+              />
+              <div className="est-range">
+                <span>Adopted range</span>
+                <Num p={[...p, "low"]} /> <span>–</span> <Num p={[...p, "high"]} />
+                <span>mid</span> <Num p={[...p, "mid"]} />
+                <Text p={[...p, "unit"]} single placeholder="unit" />
+              </div>
+              <div className="est-grid">
+                <label>Approaches share inputs? <YesNo p={[...p, "independence"]} yes="No, independent" no="Yes, shared" values={["high", "low"]} /></label>
+                <label>Most sensitive input <Text p={[...p, "most_sensitive_input"]} single /></label>
+                <label>Why approaches differ <Text p={[...p, "divergence_note"]} placeholder="Needed if they differ by more than 1.5×" /></label>
+                <label>What we can&apos;t say yet <Text p={[...p, "cannot_say"]} /></label>
+              </div>
+            </details>
           </div>
         );
       })}
@@ -127,7 +143,7 @@ function Estimates({ q }: { q: number }) {
           + Add estimate
         </button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -174,6 +190,7 @@ function Hypotheses() {
                 </span>
               </div>
               <Text p={[...p, "evidence"]} className="hq-evidence" placeholder="What public data shows so far, with sources" />
+              <Estimates q={i} />
             </div>
 
             <div className="hq-exhibits">
@@ -186,12 +203,6 @@ function Hypotheses() {
                 </button>
               )}
               <SuggestedExhibits q={i} />
-              {(q.estimates.length > 0 || !locked) && (
-                <>
-                  <h4 className="sub-title">Estimates (triangulated)</h4>
-                  <Estimates q={i} />
-                </>
-              )}
             </div>
 
             <div className="hq-validate">
@@ -327,15 +338,25 @@ function TeamFees() {
 const BODIES: Record<Key, () => React.ReactNode> = {
   background: Background,
   client_situation: () => (
-    <RowTable
-      p={["client_situation", "rows"]}
-      cols={[
-        { key: "label", label: "Item", kind: "text", width: "200px" },
-        { key: "value", label: "What we know", kind: "text" },
-        { key: "status", label: "Status", kind: "select", options: ["from_intake", "public", "gap"], width: "130px" },
-      ]}
-      blank={{ label: "", value: "", status: "gap" }}
-    />
+    <div className="understanding">
+      <div>
+        <h4 className="sub-title">Your client&apos;s situation</h4>
+        <RowTable
+          p={["client_situation", "rows"]}
+          cols={[
+            { key: "label", label: "Item", kind: "text", width: "34%" },
+            { key: "value", label: "What we know", kind: "text", width: "46%" },
+            { key: "status", label: "From", kind: "select", options: ["from_intake", "public", "gap"], width: "120px" },
+          ]}
+          blank={{ label: "", value: "", status: "gap" }}
+        />
+      </div>
+      <aside className="why-us">
+        <h4 className="sub-title">Why your firm <span className="muted small">(optional)</span></h4>
+        <p className="muted small">Your value proposition for this client. Leave it empty or rewrite the sample points.</p>
+        <TextList p={["client_situation", "why_us"]} addLabel="Add point" />
+      </aside>
+    </div>
   ),
   hypotheses: Hypotheses,
   approach: Approach,

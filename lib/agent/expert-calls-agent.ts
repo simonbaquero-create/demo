@@ -102,6 +102,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     "",
     "You are inside Arches Research Desk. The reader is a consultant who just drafted a proposal to their own client. Call get_proposal first, then for every gap propose a method (ai_interview, b2b_survey or expert_call), draft questions and a target profile, and search Crustdata.",
     "Each gap comes with an independent web re-check (recheck) and a priority (relevance × scarcity of online data). Order gap_plans by priority, highest first. For a gap the re-check found answered online, say so in why_method and propose the lightest method, or none if the public data is enough; spend searches and experts on high-priority gaps.",
+    "For each profile, write 2-3 screening questions specific to this proposal that confirm a candidate has the needed experience.",
     "Group gaps into 2-5 expert profiles so one type of expert closes as many gaps as it credibly can; flag profiles with no good matches as custom_recruit. Prefer individual experts who can answer several gaps.",
     "Return the plan through the structured output. Use only refs that crustdata_search returned in this run.",
   ];
@@ -115,6 +116,16 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
       `Edits (${edits.length}):`,
       edits.length ? describeEdits(edits) : "(no field edits)",
       ...(instructions?.trim() ? ["", "The consultant's note:", instructions.trim()] : []),
+      ...(prev.feedback && Object.keys(prev.feedback).length
+        ? [
+            "",
+            "One-click feedback on experts (search for more people like the 'more' ones; drop the 'less' ones and avoid similar profiles):",
+            ...Object.entries(prev.feedback).map(([ref, v]) => {
+              const e = prev.current.experts.find((x) => x.ref === ref);
+              return `- ${v === "more" ? "MORE LIKE THIS" : "NOT RELEVANT"}: ${e ? `${e.title}, ${e.company}, ${e.location}` : ref}`;
+            }),
+          ]
+        : []),
       "",
       "Their current version (JSON):",
       JSON.stringify(prev.current),

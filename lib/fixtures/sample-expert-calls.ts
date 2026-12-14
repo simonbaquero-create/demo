@@ -34,8 +34,8 @@ export const sampleExpertCalls: ExpertCallsPlan = {
     },
   ],
   profiles: [
-    { label: "Sales and application managers at robot integrators in Vietnam", gap_ids: [1, 2], expert_refs: ["S1-01", "S1-04"], matches_found: 96, custom_recruit: false, why: "They see order volumes by segment and how plants choose brands." },
-    { label: "Plant and operations managers at food packaging factories", gap_ids: [2], expert_refs: ["S2-03", "S2-07", "S2-09"], matches_found: 214, custom_recruit: false, why: "They decide what to automate and why." },
+    { label: "Sales and application managers at robot integrators in Vietnam", gap_ids: [1, 2], expert_refs: ["S1-01", "S1-04"], matches_found: 96, custom_recruit: false, why: "They see order volumes by segment and how plants choose brands.", screening_questions: ["In the last 2 years, have you sold or installed cobots in Vietnam? Roughly how many?", "Which end-user segments were your cobot customers?"] },
+    { label: "Plant and operations managers at food packaging factories", gap_ids: [2], expert_refs: ["S2-03", "S2-07", "S2-09"], matches_found: 214, custom_recruit: false, why: "They decide what to automate and why.", screening_questions: ["Have you led or approved a packing or palletising automation project since 2023?"] },
   ],
   experts: [
     mk("S1-01", "Sales Director", "Regional automation integrator", "Ho Chi Minh City, Vietnam", "strong", [1, 2], "Sells both cobots and industrial arms; can size the cobot share."),

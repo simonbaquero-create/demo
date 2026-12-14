@@ -88,6 +88,10 @@ export const Proposal = z.object({
         status: z.enum(["from_intake", "public", "gap"]),
       }),
     ),
+    why_us: z
+      .array(z.string())
+      .max(4)
+      .describe("Optional 'Why [the consultant's firm]': 2-4 short value-proposition points, generic and marked SAMPLE, for the consultant to rewrite; empty is fine"),
   }),
   hypotheses: z.object({
     ...SectionBase,
@@ -190,9 +194,9 @@ export const proposalJsonSchema = z.toJSONSchema(Proposal, { target: "draft-7" }
 
 export const SECTION_ORDER = [
   ["background", "1. Background"],
-  ["client_situation", "2. Client situation"],
-  ["hypotheses", "3. Questions & hypotheses"],
-  ["approach", "4. Approach & workplan"],
+  ["client_situation", "2. Our understanding"],
+  ["hypotheses", "3. Initial hypotheses"],
+  ["approach", "4. Scope of work"],
   ["team_fees", "5. Team & fees"],
 ] as const;
 

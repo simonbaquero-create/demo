@@ -1,6 +1,7 @@
 "use client";
 
 import type { ExpertCallsPlan, GapChoice } from "@/lib/schemas/expert-calls";
+import { TextList } from "../proposal/fields";
 import { WorkHistory } from "./WorkHistory";
 
 type Gap = { gap: string };
@@ -8,15 +9,15 @@ type Gap = { gap: string };
 const SLOT = 48; // height of one gap row (chip 40 + gap 8)
 const LINK_W = 64; // width of the connector column
 
-type Profile = ExpertCallsPlan["profiles"][number];
+type Profile = ExpertCallsPlan["profiles"][number] & { idx: number };
 
 /** Profiles from the plan, or (for older plans) grouped by each gap's target profile. */
 function profilesOf(plan: ExpertCallsPlan): Profile[] {
-  if (plan.profiles?.length) return plan.profiles;
+  if (plan.profiles?.length) return plan.profiles.map((p, idx) => ({ ...p, idx }));
   const by = new Map<string, Profile>();
   for (const g of plan.gap_plans) {
     const key = g.target_profile.trim() || "Expert to recruit";
-    const p = by.get(key) ?? { label: key, gap_ids: [], expert_refs: [], matches_found: 0, custom_recruit: false, why: "" };
+    const p: Profile = by.get(key) ?? { label: key, gap_ids: [] as number[], expert_refs: [] as string[], matches_found: 0, custom_recruit: false, why: "", screening_questions: [], idx: -1 };
     p.gap_ids.push(g.gap_id);
     p.expert_refs = [...new Set([...p.expert_refs, ...g.expert_refs])];
     p.matches_found = Math.max(p.matches_found, g.matches_found);
@@ -35,12 +36,21 @@ export function GapMap({
   gaps,
   choices,
   onJump,
+  feedback,
+  onFeedback,
+  onSearchAgain,
+  busy,
 }: {
   plan: ExpertCallsPlan;
   gaps: Gap[];
   choices: Record<string, GapChoice>;
   onJump: (gapId: number) => void;
+  feedback: Record<string, "more" | "less">;
+  onFeedback: (ref: string, v: "more" | "less" | null) => void;
+  onSearchAgain: () => void;
+  busy: boolean;
 }) {
+  const nFeedback = Object.keys(feedback).length;
   const profiles = profilesOf(plan).slice().sort((a, b) => Number(a.custom_recruit) - Number(b.custom_recruit) || b.gap_ids.length - a.gap_ids.length);
   const byRef = new Map(plan.experts.map((e) => [e.ref, e]));
   const multi = plan.experts.filter((e) => e.gap_ids.length > 0).slice().sort((a, b) => b.gap_ids.length - a.gap_ids.length);
@@ -80,6 +90,12 @@ export function GapMap({
                   )}
                   <span className="gm-count">closes {p.gap_ids.length} gap{p.gap_ids.length === 1 ? "" : "s"}</span>
                 </span>
+                {p.idx >= 0 && (
+                  <details className="gm-screen">
+                    <summary>Screening questions ({p.screening_questions.length})</summary>
+                    <TextList p={["profiles", p.idx, "screening_questions"]} addLabel="Add screening question" />
+                  </details>
+                )}
               </div>
               <svg className="gm-links" width={LINK_W} height={h} viewBox={`0 0 ${LINK_W} ${h}`} aria-hidden="true">
                 {p.gap_ids.map((g, i) => {
@@ -121,7 +137,7 @@ export function GapMap({
             <span>Expert</span>
             <span>Work history (relevant roles highlighted)</span>
             <span>Gaps</span>
-            <span />
+            <span>Feedback</span>
           </div>
           <ul>
             {multi.map((e, i) => (
@@ -141,10 +157,28 @@ export function GapMap({
                     </button>
                   ))}
                 </span>
-                <span className={`gm-cover ${e.gap_ids.length > 1 ? "is-multi" : ""}`}>{e.gap_ids.length} gap{e.gap_ids.length === 1 ? "" : "s"}</span>
+                <span className="gm-side">
+                  <span className={`gm-cover ${e.gap_ids.length > 1 ? "is-multi" : ""}`}>{e.gap_ids.length} gap{e.gap_ids.length === 1 ? "" : "s"}</span>
+                  <span className="gm-fb" role="group" aria-label="Feedback on this expert">
+                    <button type="button" className={`fb ${feedback[e.ref] === "more" ? "is-on more" : ""}`} aria-pressed={feedback[e.ref] === "more"} disabled={busy} onClick={() => onFeedback(e.ref, feedback[e.ref] === "more" ? null : "more")}>
+                      More like this
+                    </button>
+                    <button type="button" className={`fb ${feedback[e.ref] === "less" ? "is-on less" : ""}`} aria-pressed={feedback[e.ref] === "less"} disabled={busy} onClick={() => onFeedback(e.ref, feedback[e.ref] === "less" ? null : "less")}>
+                      Not relevant
+                    </button>
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
+          {nFeedback > 0 && (
+            <div className="gm-fb-bar">
+              <span>{nFeedback} expert{nFeedback === 1 ? "" : "s"} marked. Arches searches again with your feedback.</span>
+              <button type="button" className="btn btn-accent" disabled={busy} onClick={onSearchAgain}>
+                {busy ? "Searching…" : "Search again with my feedback"}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

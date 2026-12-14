@@ -24,6 +24,7 @@ export const sampleProposal: Proposal = {
   client_situation: {
     tag: "Gap", heading: "What we know about the client", so_what: "The client sells via one partner today.",
     rows: [{ label: "Current channel", value: "Partner sales", status: "from_intake" }, { label: "Revenue in Vietnam", value: "Not shared", status: "gap" }],
+    why_us: ["SAMPLE: Market-entry work for industrial equipment makers in Southeast Asia", "SAMPLE: Access to plant managers and integrators through our network"],
   },
   hypotheses: {
     tag: "Public + Arches", heading: "Two questions decide where to enter",

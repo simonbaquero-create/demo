@@ -65,7 +65,7 @@ A **brief** introduction to the product and the market. It is **not specific to 
   - recent news (dated).
   Each fact has a source and an access date.
 
-### 2. Client situation (Public + Arches)
+### 2. Our understanding (Public + Arches)
 
 Fill this from the intake brief, plus public information on the client's company where relevant.
 
@@ -76,8 +76,9 @@ Fill this from the intake brief, plus public information on the client's company
   - constraints (budget, deadline, sensitivities).
 - **Wording.** Use the terms from the intake. Keep the client anonymous if the intake says so.
 - **Missing items** are listed as Gap, never invented.
+- **why_us** (optional): 2–4 short "Why [the consultant's firm]" points. Keep them generic, start each with "SAMPLE:", and leave the list empty if nothing fits. The screen shows them beside the client situation, mirroring a consulting proposal's first page: the client's situation on the left, "Why us" on the right.
 
-### 3. Questions & hypotheses (the core)
+### 3. Initial hypotheses (the core)
 
 Work back from the client's decision. Set **2–5 key questions** that together answer it, MECE (synthesis-methods §1):
 - answering every question answers the decision;
@@ -106,7 +107,7 @@ For each question (Q1, Q2…):
 - **cannot_say:** what we can't say yet. Never empty.
 - **to_validate:** what we must show the client to validate the hypothesis. Focus on this even when confidence is low: name the data or insight that would settle it.
 
-### 4. Approach & workplan (Gap until confirmed)
+### 4. Scope of work (Gap until confirmed)
 
 How the consultant's team will run the project for the client.
 

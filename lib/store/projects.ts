@@ -42,6 +42,8 @@ export interface ExpertCallsState {
   history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
   /** The consultant's decision per gap, keyed by gap number. */
   choices: Record<string, GapChoice>;
+  /** One-click feedback on experts: "more" = more like this, "less" = not relevant. Feeds the next search. */
+  feedback?: Record<string, "more" | "less">;
   /** Independent web re-check of each gap (index = gap number - 1), run when planning starts. */
   gap_checks?: (GapCheck | null)[];
 }

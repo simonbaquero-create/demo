@@ -35,6 +35,10 @@ export const ExpertCallsPlan = z.object({
         matches_found: z.number().int().describe("Crustdata total_count for this profile's search, 0 if none"),
         custom_recruit: z.boolean().describe("true if search found no good fit: Arches must recruit this type"),
         why: z.string().describe("One line: why this vantage point can answer these gaps"),
+        screening_questions: z
+          .array(z.string())
+          .max(4)
+          .describe("2-3 screening questions specific to this proposal that confirm a candidate really has the needed experience (answered before booking)"),
       }),
     )
     .describe("2-5 expert profiles that together cover every gap, each covering as many gaps as it credibly can"),

@@ -50,6 +50,8 @@ export function ExpertCallsWorkspace({
   const [progress, setProgress] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [feedback, setFeedback] = useState<Record<string, "more" | "less">>(initial?.feedback ?? {});
+  const feedbackRef = useRef(feedback);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(draft);
   const abort = useRef<AbortController | null>(null);
@@ -67,7 +69,7 @@ export function ExpertCallsWorkspace({
       const res = await fetch(`/api/projects/${projectId}/experts`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, feedback: feedbackRef.current }),
       });
       if (!res.ok) throw new Error();
       setChecks(((await res.json()) as { checks: CheckResult }).checks);
@@ -125,6 +127,8 @@ export function ExpertCallsWorkspace({
           setPicks({});
           setSave("saved");
           setNote("");
+          setFeedback({});
+          feedbackRef.current = {};
           router.refresh();
         }
       }
@@ -233,6 +237,18 @@ export function ExpertCallsWorkspace({
           plan={draft}
           gaps={gaps}
           choices={choices}
+          feedback={feedback}
+          busy={running !== null}
+          onFeedback={(ref, v) => {
+            const next = { ...feedbackRef.current };
+            if (v) next[ref] = v;
+            else delete next[ref];
+            feedbackRef.current = next;
+            setFeedback(next);
+            setSave("unsaved");
+            void persist();
+          }}
+          onSearchAgain={() => void run("rework")}
           onJump={(gapId) => {
             const i = plans.findIndex((g) => g.gap_id === gapId);
             if (i >= 0) setActive(i);
@@ -422,7 +438,7 @@ export function ExpertCallsWorkspace({
               onChange={(e) => setNote(e.target.value)}
             />
             <div>
-              <button className="btn" disabled={locked || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
+              <button className="btn" disabled={locked || (!edits.length && !note.trim() && !Object.keys(feedback).length)} onClick={() => void run("rework")}>
                 {running === "rework" ? "Planning again…" : "Plan again with my changes"}
               </button>
             </div>
