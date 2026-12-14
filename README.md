@@ -112,6 +112,17 @@ Nothing reaches experts automatically.
   - If the request needs new data, it may search the web, but every new figure needs a source and an access date (`lib/verify-exhibit.ts`).
   - The redraw is applied as the consultant's own edit, so it autosaves and counts as their decision when the proposal is reworked.
 
+## Slides and PowerPoint export (screen 2)
+
+- **Document / Slides.** The toggle above the proposal switches to a slide view. It's built from the same slide model as the export (`lib/slides.ts`), so edits show in the slides as you type. The order follows the consulting proposal format: title → summary → background → our understanding (client situation | why us) → one slide per hypothesis (argument and estimate on the left, chart on the right, or a dashed "exhibit to come") → what we'll validate → scope of work → team & fees (SAMPLE).
+- **Download PowerPoint** (`GET /api/projects/:id/proposal/pptx`, `lib/pptx.ts`, pptxgenjs). Charts and tables are native, editable PowerPoint objects, with axes from 0, thousands separators, and sources in the footer.
+- **Your firm's template.** Upload a .pptx or .potx (`POST /api/template`, `lib/template.ts`). The export uses its theme colours, heading and body fonts, and slide size. pptxgenjs can't reuse a template's slide masters, so layouts follow Arches' standard.
+
+## Close the gaps: feedback and screening
+
+- Each expert has one-click **More like this** / **Not relevant** buttons. **Search again with my feedback** re-runs the Crustdata search toward the ones you liked and away from the ones you didn't.
+- Each expert profile carries 2–3 **screening questions** specific to the proposal, editable under the profile.
+
 ## Chart and table checks
 
 Every exhibit is checked against the ES Toolkit's chart and table rules (es-deck `review-points.md` §3–4 and `visual-patterns.md`), written up in `.claude/skills/research-desk-proposal/references/chart-rules.md`.

@@ -100,7 +100,7 @@ function RedrawBox({ p, q, index }: { p: Path; q: number; index: number }) {
 const PALETTE = ["#0061a6", "#0b5560", "#b0670a", "#8fb8d8", "#7a8794", "#5c3d8f"];
 
 /** Live chart preview from the exhibit's (editable) data. */
-function ExhibitChart({ e }: { e: Exhibit }) {
+export function ExhibitChart({ e }: { e: Exhibit }) {
   const W = 560, H = 220, L = 40, B = 28, T = 16;
   const n = e.categories.length;
   if (!n || !e.series.length) return <p className="muted small">Add categories and a series to see the chart.</p>;

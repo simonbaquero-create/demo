@@ -662,3 +662,50 @@ textarea.ed { overflow-y: hidden; min-height: 1.6em; }
 .fb.is-on.less { background: #f6e3e1; border-color: #b3261e; color: #b3261e; }
 .gm-fb-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 14px; background: var(--panel); border-radius: 6px; font-size: 13px; animation: rise-in .3s var(--ease-out) both; }
 @media (max-width: 1023px) { .gm-side { justify-items: start; } .gm-fb { flex-direction: row; width: auto; } }
+
+/* ---------- Document / Slides toggle, slide view, export ---------- */
+.view-tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; margin-bottom: 10px; background: var(--panel); }
+.view-tabs button { font: inherit; font-size: 12px; font-weight: 600; border: 0; background: transparent; padding: 5px 14px; border-radius: 6px; cursor: pointer; color: var(--muted); }
+.view-tabs button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(52, 60, 69, .12); }
+.slides { display: grid; gap: 18px; }
+.sl-wrap { box-shadow: 0 1px 3px rgba(52, 60, 69, .12), 0 0 0 1px var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
+.sl { aspect-ratio: 16 / 9; padding: 3.2% 3.8% 2.6%; display: grid; grid-template-rows: auto auto auto 1fr auto; container-type: inline-size; font-size: 1.35cqw; color: var(--ink); }
+.sl-top { display: flex; justify-content: space-between; font-size: .8em; font-weight: 700; color: var(--accent); }
+.sl-sample { color: #b3261e; }
+.sl-h { font-family: Georgia, serif; font-weight: 400; font-size: 1.85em; line-height: 1.2; margin: .35em 0 .15em; }
+.sl-sub { margin: 0; color: var(--muted); font-size: .95em; border-bottom: 1px solid var(--line); padding-bottom: .6em; }
+.sl-body { margin-top: 1em; display: grid; gap: 2em; min-height: 0; overflow: hidden; }
+.sl-body.split { grid-template-columns: 40% 1fr; }
+.sl-body.two { grid-template-columns: 58% 1fr; }
+.sl-col { min-width: 0; display: grid; gap: .8em; align-content: start; }
+.sl-aside { background: var(--panel); padding: 1em 1.2em; border-radius: 4px; }
+.sl-block-h { font-weight: 700; margin: 0; }
+.sl-lead { margin: 0; line-height: 1.5; }
+.sl-bullets { margin: 0; padding-left: 1.2em; display: grid; gap: .45em; line-height: 1.45; }
+.sl-bullets.big { font-size: 1.2em; gap: .6em; }
+.sl-bullets.small { font-size: .85em; }
+.sl-table { width: 100%; border-collapse: collapse; font-size: .85em; }
+.sl-table th { text-align: left; background: #f2f4f6; border-bottom: 1px solid var(--ink); padding: .35em .5em; }
+.sl-table td { border-bottom: 1px solid var(--line); padding: .35em .5em; vertical-align: top; }
+.sl-table td.num { text-align: right; }
+.sl-callout { display: grid; gap: .15em; padding: .8em 1em; border-radius: 6px; font-size: .85em; color: var(--muted); }
+.sl-callout strong { font-size: 1.9em; color: var(--ink); }
+.sl-callout.t-high { background: #deefe5; } .sl-callout.t-med { background: #e3eef8; } .sl-callout.t-low { background: var(--warn-bg); }
+.sl-chart-title { font-weight: 700; margin: 0 0 .4em; font-size: .95em; }
+.sl-chart .chart-svg { max-width: none; }
+.sl-placeholder { height: 100%; min-height: 14em; display: grid; place-content: center; text-align: center; gap: .3em; border: 1.5px dashed #c9b79c; background: #fafaf7; color: var(--muted); padding: 1em; }
+.sl-placeholder strong { color: var(--ink); font-size: 1.3em; }
+.sl-foot { display: flex; justify-content: space-between; font-size: .65em; color: var(--muted); padding-top: .6em; }
+.sl-title { grid-template-rows: 1fr auto 1fr; position: relative; padding-left: 7%; }
+.sl-title h3 { grid-row: 2; font-family: Georgia, serif; font-weight: 400; font-size: 2.8em; margin: 0; }
+.sl-title p { grid-row: 3; color: var(--muted); margin: .5em 0 0; }
+.sl-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 1.4%; background: var(--public); }
+.export { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.export-tpl { display: grid; gap: 3px; }
+.export-tpl .link-button { cursor: pointer; }
+.swatches { display: inline-flex; gap: 2px; vertical-align: middle; margin: 0 2px; }
+.swatches .swatch { width: 10px; height: 10px; border-radius: 2px; margin: 0; }
+/* Slide text scales with the slide frame's width */
+.sl-wrap { container-type: inline-size; }
+.sl { container-type: normal; font-size: 1.3cqw; }
+.sl .chart-svg .val { font-size: 11px; }

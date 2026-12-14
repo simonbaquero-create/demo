@@ -8,6 +8,8 @@ import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import type { ProposalState } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
 import { ProposalCtx } from "./ExhibitEditor";
+import { SlidesView } from "./SlidesView";
+import { ExportPanel } from "./ExportPanel";
 import { Ed, useAutosize } from "./fields";
 import { ExecutiveSummary, GapsList, ProposalSections, tagClass } from "./Sections";
 
@@ -29,6 +31,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
   const [progress, setProgress] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [view, setView] = useState<"doc" | "slides">("doc");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Proposal | null>(draft);
   const abort = useRef<AbortController | null>(null);
@@ -193,6 +196,10 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
         </nav>
 
         <div className="pdoc">
+          <div className="view-tabs" role="tablist" aria-label="View">
+            <button role="tab" aria-selected={view === "doc"} className={view === "doc" ? "is-on" : ""} onClick={() => setView("doc")}>Document</button>
+            <button role="tab" aria-selected={view === "slides"} className={view === "slides" ? "is-on" : ""} onClick={() => setView("slides")}>Slides</button>
+          </div>
           <p className="meta">
             Drafted by Arches {new Date(state.generated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · Click any text, cell or tag to edit it
@@ -204,11 +211,15 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
               <ul>{checks.problems.map((p) => <li key={p}>{p}</li>)}</ul>
             </div>
           )}
-          <div className={locked ? "is-locked" : ""}>
-            <ExecutiveSummary />
-            <ProposalSections />
-            <GapsList />
-          </div>
+          {view === "slides" ? (
+            <SlidesView proposal={draft} />
+          ) : (
+            <div className={locked ? "is-locked" : ""}>
+              <ExecutiveSummary />
+              <ProposalSections />
+              <GapsList />
+            </div>
+          )}
         </div>
 
         <aside className="prework">
@@ -254,6 +265,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
             </button>
           )}
           <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
+          <ExportPanel projectId={projectId} flush={persist} />
           <div className="nextstep">
             <p className="sub-title">Next step</p>
             <p className="small">
