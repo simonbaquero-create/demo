@@ -10,10 +10,10 @@ const CONTACT = /(https?:\/\/|www\.|linkedin\.com|@[a-z0-9-]+\.[a-z]{2,}|\+?\d[\
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, Math.abs(b) * 0.001);
 
 /**
- * The skill's "Final check", in code: call counts match between the approach and the
- * fees, fees add up, team and fees are marked SAMPLE, every hypothesis has an expert
- * validation point, every exhibit is sourced and dated, and every Low/Med hypothesis
- * appears in the gaps list handed to the expert-calls screen.
+ * The skill's "Final check", in code: call counts match between the approach and the fees,
+ * fees add up, team and fees are marked SAMPLE, every question has a hypothesis, a
+ * validation point and a confidence that matches its evidence score, exhibits are sourced
+ * and pass the ES chart rules, and every Low/Med hypothesis has a gap for the next screen.
  */
 export function checkProposal(p: Proposal): CheckResult {
   const problems: string[] = [];
@@ -35,28 +35,35 @@ export function checkProposal(p: Proposal): CheckResult {
   if (p.team_fees.tag !== "Your team") problems.push('Team & fees must be tagged "Your team".');
   if (!/sample/i.test(p.team_fees.heading + p.team_fees.so_what)) problems.push("Team & fees is not visibly marked SAMPLE.");
 
-  // Hypotheses: expert validation point, evidence score drives confidence, limits stated
+  const qs = p.hypotheses.questions;
   const fromScore = (n: number) => (n >= 4 ? "High" : n === 3 ? "Med" : "Low");
-  p.hypotheses.rows.forEach((h) => {
-    if (!h.expert_validation.trim()) problems.push(`Hypothesis for ${h.q_id} has no expert validation point.`);
-    if (!h.cannot_say.trim()) problems.push(`Hypothesis for ${h.q_id}: "what we can't say yet" is empty.`);
-    else if (fromScore(h.evidence_score) !== h.confidence && h.cannot_say.length < 15)
-      problems.push(`Hypothesis for ${h.q_id}: confidence ${h.confidence} doesn't match evidence score ${h.evidence_score} (${fromScore(h.evidence_score)}); explain why.`);
-  });
 
-  // Issue tree: every sub-question says what would answer it
-  p.key_questions.questions.forEach((q) =>
+  // Questions → hypotheses: each has a hypothesis, a validation point, limits, and a confidence that matches its score
+  if (qs.length < 2 || qs.length > 5) problems.push(`Use 2–5 key questions (MECE); there are ${qs.length}.`);
+  if (!p.hypotheses.mece_cut.trim()) problems.push("Say how the questions split the decision (MECE cut).");
+  qs.forEach((q) => {
+    if (!q.hypothesis.trim()) problems.push(`${q.id} has no hypothesis.`);
+    if (!q.to_validate.trim()) problems.push(`${q.id}: say what we must show the client to validate it.`);
+    if (!q.cannot_say.trim()) problems.push(`${q.id}: "what we can't say yet" is empty.`);
+    else if (fromScore(q.evidence_score) !== q.confidence && q.cannot_say.length < 15)
+      problems.push(`${q.id}: confidence ${q.confidence} doesn't match evidence score ${q.evidence_score} (${fromScore(q.evidence_score)}); explain why.`);
     q.sub_questions.forEach((sq) => {
       if (!sq.answer_criterion.trim()) problems.push(`${sq.id} has no "what would answer it".`);
-    }),
-  );
+    });
+  });
+
+  // Background stays brief and sourced
+  if (!p.background.overview.trim()) problems.push("Background: add a short overview of the product.");
+  p.background.facts.forEach((f) => {
+    if (!f.source.trim()) problems.push(`Background fact "${f.topic}" has no source.`);
+  });
 
   // Storyline
   const lines = p.executive_summary.filter((l) => l.trim()).length;
   if (lines < 4 || lines > 7) problems.push(`The executive summary should have 4–7 lines; it has ${lines}.`);
 
   // Estimates: triangulation rules
-  p.background.estimates.forEach((e) => {
+  qs.flatMap((q) => q.estimates).forEach((e) => {
     const built = e.approaches.filter((a) => a.buildable && a.low != null && a.high != null);
     if (e.approaches.length < 2) problems.push(`Estimate "${e.metric}" needs at least two approaches (or a "can't build" row).`);
     if (!(e.low <= e.mid && e.mid <= e.high)) problems.push(`Estimate "${e.metric}": range must be low ≤ mid ≤ high.`);
@@ -67,39 +74,23 @@ export function checkProposal(p: Proposal): CheckResult {
     if (!e.cannot_say.trim()) problems.push(`Estimate "${e.metric}": "what we can't say yet" is empty.`);
   });
 
-  // ES chart and table rules: anything that must be fixed rolls up here (the rest shows on the exhibit)
-  p.background.exhibits.forEach((e) => {
-    for (const i of checkExhibit(e)) if (i.severity === "fix" && !/^(Source|Access date|No data|Empty table|Shape)$/.test(i.rule)) problems.push(`Exhibit "${e.title}": ${i.message}`);
-  });
+  // Exhibits: sourced and dated, plus ES chart/table rules that must be fixed (the rest shows on the exhibit)
+  qs.forEach((q) =>
+    q.exhibits.forEach((e) => {
+      const frame = /to confirm with experts/i.test(e.note);
+      if (!frame && (!e.source.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(e.accessed))) problems.push(`${q.id} exhibit "${e.title}" lacks a source or access date.`);
+      for (const i of checkExhibit(e)) if (i.severity === "fix" && !/^(Source|Access date)$/.test(i.rule)) problems.push(`${q.id} exhibit "${e.title}": ${i.message}`);
+    }),
+  );
 
-  // Exhibits sourced, dated and well-formed
-  p.background.exhibits.forEach((e) => {
-    if (!e.source.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(e.accessed)) problems.push(`Exhibit "${e.title}" lacks a source or access date.`);
-    if (e.kind !== "table") {
-      for (const s of e.series) {
-        if (s.values.length !== e.categories.length) problems.push(`Exhibit "${e.title}": series "${s.name}" doesn't match its categories.`);
-      }
-      if (!e.series.length) problems.push(`Chart "${e.title}" has no data.`);
-    } else if (!e.rows.length) {
-      problems.push(`Table "${e.title}" has no rows.`);
-    }
-  });
-
-  // Gaps: every uncertain hypothesis is handed to the expert-calls screen; no named people
-  const gapText = p.gaps.map((g) => `${g.gap} ${g.why_it_matters}`).join(" ").toLowerCase();
-  p.hypotheses.rows.forEach((h) => {
-    if (h.confidence !== "High" && !gapText.includes(h.q_id.toLowerCase())) {
-      problems.push(`Hypothesis for ${h.q_id} is ${h.confidence} confidence but isn't in the gaps list.`);
+  // Gaps: every uncertain hypothesis is handed to the next screen; no named people
+  qs.forEach((q) => {
+    if (q.confidence !== "High" && !p.gaps.some((g) => g.q_id === q.id || `${g.gap} ${g.why_it_matters}`.toLowerCase().includes(q.id.toLowerCase()))) {
+      problems.push(`${q.id} is ${q.confidence} confidence but has no gap listed.`);
     }
   });
   p.gaps.forEach((g, i) => {
     if (CONTACT.test(g.who_could_answer)) problems.push(`Gap ${i + 1}: "who could answer" contains a link or contact detail.`);
-  });
-
-  // Key questions referenced by hypotheses exist
-  const qIds = new Set(p.key_questions.questions.flatMap((q) => [q.id, ...q.sub_questions.map((s) => s.id)]));
-  p.hypotheses.rows.forEach((h) => {
-    if (!qIds.has(h.q_id)) problems.push(`Hypothesis refers to unknown question ${h.q_id}.`);
   });
 
   return { ok: problems.length === 0, problems };

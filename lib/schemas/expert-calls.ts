@@ -23,7 +23,7 @@ export const ExpertCallsPlan = z.object({
       search_query: z.string().describe("The plain-language query sent to Crustdata for this profile"),
       matches_found: z.number().int().describe("total_count Crustdata reported, 0 if not searched"),
       expert_refs: z.array(z.string()).describe("Best 1-3 refs for this gap, from the experts list (for an expert call)"),
-      lands_in: z.string().describe("Where results update the proposal, e.g. 'Section 4 · Initial hypotheses'"),
+      lands_in: z.string().describe("Where results update the proposal, e.g. 'Section 3 · Q1 hypothesis'"),
     }),
   ),
   experts: z

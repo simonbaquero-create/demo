@@ -3,8 +3,9 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CheckResult } from "../proposal-checks";
 import type { IntakeResponse } from "../schemas/intake";
+import type { GapCheck } from "../agent/gap-check-agent";
 import type { ExpertCallsPlan, GapChoice } from "../schemas/expert-calls";
-import type { Proposal } from "../schemas/proposal";
+import { Proposal as ProposalSchema, type Proposal } from "../schemas/proposal";
 
 export type ProjectStatus = "intake_confirmed" | "proposal_draft" | "expert_calls_proposed" | "calls_requested";
 
@@ -40,6 +41,8 @@ export interface ExpertCallsState {
   history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
   /** The consultant's decision per gap, keyed by gap number. */
   choices: Record<string, GapChoice>;
+  /** Independent web re-check of each gap (index = gap number - 1), run when planning starts. */
+  gap_checks?: (GapCheck | null)[];
 }
 
 export type PublicExpertCalls = Omit<ExpertCallsState, "candidates">;
@@ -100,11 +103,19 @@ class FileProjectStore implements ProjectStore {
   }
 
   async get(id: string): Promise<StoredProject | null> {
+    let p: StoredProject & { legacy_proposal?: unknown };
     try {
-      return JSON.parse(await readFile(this.file(id), "utf8")) as StoredProject;
+      p = JSON.parse(await readFile(this.file(id), "utf8"));
     } catch {
       return null;
     }
+    // Drafts saved in an older proposal format are set aside (kept in the file as legacy_proposal),
+    // so the screen offers a fresh draft from the same brief instead of breaking.
+    if (p.proposal && !ProposalSchema.safeParse(p.proposal.current).success) {
+      p = { ...p, legacy_proposal: p.proposal, proposal: undefined, expert_calls: undefined, status: "intake_confirmed" };
+      await this.write(p);
+    }
+    return p;
   }
 
   async update(id: string, patch: Partial<Omit<StoredProject, "id" | "created_at">>): Promise<StoredProject> {

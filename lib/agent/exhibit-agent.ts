@@ -23,10 +23,11 @@ const SYSTEM_PROMPT = `You redraw one exhibit in a consultant's proposal to thei
 The consultant writes what they want directly on the exhibit. Rebuild it to match.
 
 Rules:
-- Start with get_exhibit_context: the section's headline, the current exhibit, and every figure already in the proposal with its source.
+- Start with get_exhibit_context: the question and hypothesis this exhibit supports, the current exhibit, and every figure already in the proposal with its source.
+- The exhibit's job is to support (or test) that hypothesis. Its title states what it shows the client.
 - Prefer figures already in the proposal. If the request needs data the proposal doesn't have, you may search the web and read pages, but only use a figure you found on a page you read, and set source (publisher, document, URL) and accessed (today's date, YYYY-MM-DD).
 - Never estimate or invent numbers. Never mix bases (units vs value, different years) in one chart without saying so in note.
-- Keep the section's MECE cut and one message per chart. State unit and year.
+- One message per chart. State unit and year. If the data only partly supports the hypothesis, say so in note rather than overstating.
 - If part of the request can't be supported, list it in unsupported and build the closest honest exhibit.
 - rationale: two or three plain sentences explaining why this exhibit suits the section's message.
 - Follow the chart and table rules below (from the ES Toolkit). The result is checked against them.`;
@@ -39,16 +40,18 @@ function chartRules(): string {
   }
 }
 
-/** Redraws exhibit `index` of section 1 from the consultant's request. */
+/** Redraws exhibit `index` of question `q` from the consultant's request. */
 export async function* runExhibitAgent(opts: {
   proposal: Proposal;
+  q: number;
   index: number;
   request: string;
   model?: string;
   signal?: AbortSignal;
 }): AsyncGenerator<ExhibitEvent> {
-  const { proposal, index, request } = opts;
-  const current = proposal.background.exhibits[index];
+  const { proposal, q, index, request } = opts;
+  const question = proposal.hypotheses.questions[q];
+  const current = question?.exhibits[index];
   const abortController = new AbortController();
   opts.signal?.addEventListener("abort", () => abortController.abort());
 
@@ -58,7 +61,7 @@ export async function* runExhibitAgent(opts: {
     tools: [
       tool(
         "get_exhibit_context",
-        "The section this exhibit supports, the current exhibit, related hypotheses, and every figure already in the proposal with its source.",
+        "The question and hypothesis this exhibit supports, the current exhibit, and every figure already in the proposal with its source.",
         {},
         async () => ({
           content: [
@@ -66,11 +69,11 @@ export async function* runExhibitAgent(opts: {
               type: "text" as const,
               text: JSON.stringify({
                 today: new Date().toISOString().slice(0, 10),
-                section: { heading: proposal.background.heading, so_what: proposal.background.so_what, mece_cut: proposal.background.mece_cut },
+                question: { id: question?.id, question: question?.question, hypothesis: question?.hypothesis, issue_type: question?.issue_type, confidence: question?.confidence, to_validate: question?.to_validate },
                 current_exhibit: current,
-                other_exhibits: proposal.background.exhibits.filter((_, i) => i !== index),
-                estimates: proposal.background.estimates,
-                hypotheses: proposal.hypotheses.rows.map((h) => ({ q: h.q_id, hypothesis: h.hypothesis, confidence: h.confidence })),
+                other_exhibits_for_this_question: question?.exhibits.filter((_, i) => i !== index),
+                estimates: question?.estimates,
+                background_facts: proposal.background.facts,
                 figures_in_proposal: projectFigures(proposal),
               }),
             },

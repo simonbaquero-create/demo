@@ -24,9 +24,9 @@ test("flags fee arithmetic and missing SAMPLE mark", () => {
   assert.match(out, /not visibly marked SAMPLE/);
 });
 
-test("flags uncertain hypotheses missing from the gaps list", () => {
+test("flags uncertain hypotheses with no gap listed", () => {
   const p = setIn(sampleProposal, ["gaps"], [sampleProposal.gaps[0]]);
-  assert.match(checkProposal(p).problems.join(), /Q1 is Med confidence but isn't in the gaps list/);
+  assert.match(checkProposal(p).problems.join(), /Q2 is Low confidence but has no gap listed/);
 });
 
 test("flags links in who-could-answer", () => {
@@ -34,16 +34,18 @@ test("flags links in who-could-answer", () => {
   assert.match(checkProposal(p).problems.join(), /link or contact/);
 });
 
-test("synthesis rules: score vs confidence, triangulation, storyline", () => {
-  let p = setIn(sampleProposal, ["hypotheses", "rows", 0, "evidence_score"], 1);
-  p = setIn(p, ["hypotheses", "rows", 0, "cannot_say"], "");
-  p = setIn(p, ["background", "estimates", 0, "approaches", 1], { name: "ratio", method: "x", inputs: "y", buildable: true, low: 1500, high: 2000 });
-  p = setIn(p, ["background", "estimates", 0, "independence"], "low");
-  p = setIn(p, ["background", "estimates", 0, "confidence"], "High");
+test("synthesis rules: score vs confidence, triangulation, storyline, MECE count", () => {
+  let p = setIn(sampleProposal, ["hypotheses", "questions", 0, "evidence_score"], 1);
+  p = setIn(p, ["hypotheses", "questions", 0, "cannot_say"], "");
+  p = setIn(p, ["hypotheses", "questions", 0, "estimates", 0, "approaches", 1], { name: "ratio", method: "x", inputs: "y", buildable: true, low: 1500, high: 2000 });
+  p = setIn(p, ["hypotheses", "questions", 0, "estimates", 0, "independence"], "low");
+  p = setIn(p, ["hypotheses", "questions", 0, "estimates", 0, "confidence"], "High");
   p = setIn(p, ["executive_summary"], ["One line"]);
+  p = setIn(p, ["hypotheses", "questions"], [p.hypotheses.questions[0]]);
   const out = checkProposal(p).problems.join("\n");
   assert.match(out, /what we can't say yet" is empty/);
   assert.match(out, /diverge by more than 1\.5×/);
   assert.match(out, /aren't independent/);
   assert.match(out, /4–7 lines/);
+  assert.match(out, /Use 2–5 key questions/);
 });

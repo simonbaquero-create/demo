@@ -48,29 +48,22 @@ function SectionHead({ k, label }: { k: Key; label: string }) {
   );
 }
 
+/** A brief, non-client-specific introduction: what the product is and the market facts that frame it. */
 function Background() {
-  const { draft, update, locked } = useEd();
-  const exhibits = (draft as Proposal).background.exhibits;
   return (
     <>
-      <p className="eyebrow">MECE cut</p>
-      <Text p={["background", "mece_cut"]} single />
-      <p className="eyebrow">Exhibits</p>
-      {exhibits.map((_, i) => (
-        <ExhibitEditor key={i} p={["background", "exhibits", i]} onRemove={() => update(["background", "exhibits"], exhibits.filter((__, j) => j !== i))} />
-      ))}
-      {!locked && (
-        <button className="add-btn" onClick={() => update(["background", "exhibits"], [...exhibits, structuredClone(blankExhibit)])}>
-          + Add exhibit
-        </button>
-      )}
-      <SuggestedExhibits />
-      <p className="eyebrow">Estimates (triangulated)</p>
-      <Estimates />
-      <div className="confirm-box">
-        <p className="eyebrow">To confirm with experts</p>
-        <TextList p={["background", "to_confirm_with_experts"]} />
-      </div>
+      <Text p={["background", "overview"]} className="bg-overview" placeholder="What the product is and how it's used" />
+      <RowTable
+        p={["background", "facts"]}
+        cols={[
+          { key: "topic", label: "Topic", kind: "text", width: "17%" },
+          { key: "fact", label: "Key fact", kind: "text", width: "49%" },
+          { key: "source", label: "Source", kind: "text", width: "21%" },
+          { key: "accessed", label: "Accessed", kind: "text", width: "106px" },
+        ]}
+        blank={{ topic: "", fact: "", source: "", accessed: "" }}
+        addLabel="Add fact"
+      />
     </>
   );
 }
@@ -84,20 +77,21 @@ const blankEstimate = {
   ],
 };
 
-/** Market-size estimates by triangulation: definition, approaches, adopted range, limits. */
-function Estimates() {
+/** Estimates by triangulation for one question: definition, approaches, adopted range, limits. */
+function Estimates({ q }: { q: number }) {
   const { draft, update, locked } = useEd();
-  const list = (draft as Proposal).background.estimates;
+  const base: Path = ["hypotheses", "questions", q, "estimates"];
+  const list = (draft as Proposal).hypotheses.questions[q].estimates;
   return (
     <>
       {list.map((e, i) => {
-        const p: Path = ["background", "estimates", i];
+        const p: Path = [...base, i];
         return (
           <div key={i} className="estimate">
             <div className="exhibit-head">
               <Text p={[...p, "metric"]} className="exhibit-title" single placeholder="Metric" />
               <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
-              {!locked && <RemoveBtn onClick={() => update(["background", "estimates"], list.filter((_, j) => j !== i))} label="Remove estimate" />}
+              {!locked && <RemoveBtn onClick={() => update(base, list.filter((_, j) => j !== i))} label="Remove estimate" />}
             </div>
             <div className="est-range">
               <span>Adopted range</span>
@@ -109,7 +103,7 @@ function Estimates() {
             <RowTable
               p={[...p, "approaches"]}
               cols={[
-                { key: "name", label: "Approach", kind: "text", width: "13%" },
+                { key: "name", label: "Approach", kind: "text", width: "92px" },
                 { key: "method", label: "Calculation", kind: "text", width: "40%" },
                 { key: "inputs", label: "Inputs and sources", kind: "text", width: "27%" },
                 { key: "buildable", label: "Built", kind: "bool", width: "48px" },
@@ -129,7 +123,7 @@ function Estimates() {
         );
       })}
       {!locked && (
-        <button className="add-btn" onClick={() => update(["background", "estimates"], [...list, structuredClone(blankEstimate)])}>
+        <button className="add-btn" onClick={() => update(base, [...list, structuredClone(blankEstimate)])}>
           + Add estimate
         </button>
       )}
@@ -137,41 +131,102 @@ function Estimates() {
   );
 }
 
-function KeyQuestions() {
+const blankQuestion = (n: number) => ({
+  id: `Q${n}`, question: "", issue_type: "numbers", hypothesis: "", sub_questions: [], evidence: "", evidence_score: 0, confidence: "Low",
+  exhibits: [], estimates: [], exhibit_suggestions: [], cannot_say: "", to_validate: "",
+});
+
+/**
+ * The core of the proposal: MECE key questions, each leading to a hypothesis, the charts, tables and
+ * estimates that support it, how confident we are, and what we still need to show the client.
+ */
+function Hypotheses() {
   const { draft, update, locked } = useEd();
-  const qs = (draft as Proposal).key_questions.questions;
+  const qs = (draft as Proposal).hypotheses.questions;
   return (
-    <div className="qtree">
-      {qs.map((_, i) => (
-        <div key={i} className="qnode">
-          <div className="qrow">
-            <Text p={["key_questions", "questions", i, "id"]} className="qid" single />
-            <Text p={["key_questions", "questions", i, "text"]} className="qtext" />
-            {!locked && <RemoveBtn onClick={() => update(["key_questions", "questions"], qs.filter((__, j) => j !== i))} label="Remove question" />}
-          </div>
-          <RowTable
-            p={["key_questions", "questions", i, "sub_questions"]}
-            cols={[
-              { key: "id", label: "ID", kind: "text", width: "52px" },
-              { key: "text", label: "Sub-question", kind: "text", width: "34%" },
-              { key: "issue_type", label: "Type", kind: "select", options: ["numbers", "regulation", "judgement"], width: "104px" },
-              { key: "answer_criterion", label: "What would answer it", kind: "text", width: "34%" },
-              { key: "main_source", label: "Main source", kind: "select", options: ["desk", "expert interview", "both"], width: "124px" },
-            ]}
-            blank={{ id: `Q${i + 1}.${qs[i].sub_questions.length + 1}`, text: "", issue_type: "numbers", answer_criterion: "", main_source: "desk" }}
-            addLabel="Add sub-question"
-          />
-        </div>
-      ))}
+    <>
+      <div className="mece">
+        <span className="muted small">How the questions split the decision (MECE)</span>
+        <Text p={["hypotheses", "mece_cut"]} single />
+      </div>
+      {qs.map((q, i) => {
+        const p: Path = ["hypotheses", "questions", i];
+        return (
+          <article key={i} className="hq reveal" style={{ "--i": i } as React.CSSProperties} id={`hq-${q.id}`}>
+            <header className="hq-head">
+              <Text p={[...p, "id"]} className="hq-id" single />
+              <Text p={[...p, "question"]} className="hq-question" placeholder="Key question" />
+              {!locked && <RemoveBtn onClick={() => update(["hypotheses", "questions"], qs.filter((_, j) => j !== i))} label="Remove question" />}
+            </header>
+
+            <div className="hq-hyp">
+              <span className="hq-label">Hypothesis</span>
+              <Text p={[...p, "hypothesis"]} className="hq-hyp-text" placeholder="The answer we expect" />
+              <div className="hq-meta">
+                <span className={`conf conf-${q.confidence.toLowerCase()}`}>
+                  Confidence <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
+                </span>
+                <span className="hq-score">
+                  Evidence <Num p={[...p, "evidence_score"]} /> /5
+                </span>
+                <span className="hq-type">
+                  Type <Select p={[...p, "issue_type"]} options={["numbers", "regulation", "judgement"]} />
+                </span>
+              </div>
+              <Text p={[...p, "evidence"]} className="hq-evidence" placeholder="What public data shows so far, with sources" />
+            </div>
+
+            <div className="hq-exhibits">
+              {q.exhibits.map((_, k) => (
+                <ExhibitEditor key={k} p={[...p, "exhibits", k]} onRemove={() => update([...p, "exhibits"], q.exhibits.filter((__, j) => j !== k))} />
+              ))}
+              {!locked && (
+                <button className="add-btn" onClick={() => update([...p, "exhibits"], [...q.exhibits, structuredClone(blankExhibit)])}>
+                  + Add exhibit
+                </button>
+              )}
+              <SuggestedExhibits q={i} />
+              {(q.estimates.length > 0 || !locked) && (
+                <>
+                  <h4 className="sub-title">Estimates (triangulated)</h4>
+                  <Estimates q={i} />
+                </>
+              )}
+            </div>
+
+            <div className="hq-validate">
+              <div>
+                <span className="hq-label">What we can&apos;t say yet</span>
+                <Text p={[...p, "cannot_say"]} placeholder="Limits of the current evidence" />
+              </div>
+              <div>
+                <span className="hq-label">What we need to show the client</span>
+                <Text p={[...p, "to_validate"]} placeholder="The data or insight that would validate this hypothesis" />
+              </div>
+            </div>
+
+            <details className="hq-subs">
+              <summary className="muted small">Sub-questions ({q.sub_questions.length})</summary>
+              <RowTable
+                p={[...p, "sub_questions"]}
+                cols={[
+                  { key: "id", label: "ID", kind: "text", width: "60px" },
+                  { key: "text", label: "Sub-question", kind: "text", width: "45%" },
+                  { key: "answer_criterion", label: "What would answer it", kind: "text", width: "45%" },
+                ]}
+                blank={{ id: `${q.id}.${q.sub_questions.length + 1}`, text: "", answer_criterion: "" }}
+                addLabel="Add sub-question"
+              />
+            </details>
+          </article>
+        );
+      })}
       {!locked && (
-        <button
-          className="add-btn"
-          onClick={() => update(["key_questions", "questions"], [...qs, { id: `Q${qs.length + 1}`, text: "", sub_questions: [] }])}
-        >
+        <button className="add-btn" onClick={() => update(["hypotheses", "questions"], [...qs, blankQuestion(qs.length + 1)])}>
           + Add question
         </button>
       )}
-    </div>
+    </>
   );
 }
 
@@ -282,24 +337,7 @@ const BODIES: Record<Key, () => React.ReactNode> = {
       blank={{ label: "", value: "", status: "gap" }}
     />
   ),
-  key_questions: KeyQuestions,
-  hypotheses: () => (
-    <RowTable
-      p={["hypotheses", "rows"]}
-      cols={[
-        { key: "q_id", label: "Q", kind: "text", width: "48px" },
-        { key: "hypothesis", label: "Hypothesis", kind: "text", width: "20%" },
-        { key: "evidence", label: "Evidence so far", kind: "text", width: "18%" },
-        { key: "evidence_source", label: "Source", kind: "text", width: "10%" },
-        { key: "evidence_score", label: "Score /5", kind: "num", width: "60px" },
-        { key: "confidence", label: "Confidence", kind: "select", options: ["High", "Med", "Low"], width: "84px" },
-        { key: "cannot_say", label: "What we can't say yet", kind: "text", width: "18%" },
-        { key: "expert_validation", label: "Expert must validate", kind: "text", width: "18%" },
-      ]}
-      blank={{ q_id: "", hypothesis: "", evidence: "", evidence_source: "", evidence_score: 0, confidence: "Low", cannot_say: "", expert_validation: "" }}
-      addLabel="Add hypothesis"
-    />
-  ),
+  hypotheses: Hypotheses,
   approach: Approach,
   team_fees: TeamFees,
 };
@@ -309,26 +347,28 @@ export function GapsList() {
   const { draft } = useEd();
   const n = (draft as Proposal).gaps.length;
   return (
-    <section id="sec-gaps" className="psec gaps reveal" style={{ "--i": 7 } as React.CSSProperties}>
+    <section id="sec-gaps" className="psec gaps reveal" style={{ "--i": 6 } as React.CSSProperties}>
       <header className="psec-head">
         <div className="psec-top">
           <h2 className="psec-num">Gaps to close before you send</h2>
           <span className="stag stag-gap">{n} open</span>
         </div>
         <p className="gaps-copy">
-          What public sources couldn't answer and which hypotheses are still unproven. These are the points your client is most likely to
-          push on. Edit, add or remove gaps; the next step proposes how to close each one.
+          Ranked: gaps your client's decision depends on most, with the least data online, come first. That&apos;s where expert insights add
+          the most. Edit, add or remove gaps; the next step checks each one again online and proposes how to close it.
         </p>
       </header>
       <RowTable
         p={["gaps"]}
         cols={[
-          { key: "section", label: "Section", kind: "select", options: ["background", "client_situation", "key_questions", "hypotheses", "approach", "team_fees"], width: "130px" },
-          { key: "gap", label: "What's missing", kind: "text" },
-          { key: "why_it_matters", label: "Why it matters", kind: "text" },
-          { key: "who_could_answer", label: "Who would know", kind: "text" },
+          { key: "q_id", label: "Q", kind: "text", width: "48px" },
+          { key: "gap", label: "What's missing", kind: "text", width: "26%" },
+          { key: "why_it_matters", label: "Why it matters", kind: "text", width: "22%" },
+          { key: "who_could_answer", label: "Who would know", kind: "text", width: "22%" },
+          { key: "relevance", label: "Relevance", kind: "select", options: ["High", "Med", "Low"], width: "84px" },
+          { key: "online_data", label: "Online data", kind: "select", options: ["none", "thin", "some"], width: "90px" },
         ]}
-        blank={{ section: "background", gap: "", why_it_matters: "", who_could_answer: "" }}
+        blank={{ section: "hypotheses", q_id: "", gap: "", why_it_matters: "", who_could_answer: "", relevance: "Med", online_data: "thin" }}
         addLabel="Add gap"
       />
     </section>

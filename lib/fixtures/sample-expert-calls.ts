@@ -16,7 +16,7 @@ export const sampleExpertCalls: ExpertCallsPlan = {
       questions: ["Of the robots you installed in 2024, roughly what share were cobots?", "Which end-user segments ordered the most cobots?", "How has that share changed since 2022?"],
       target_profile: "Sales and application managers at robot integrators and distributors in Vietnam",
       search_query: "sales managers at robot system integrators in Vietnam", matches_found: 96, expert_refs: ["S1-01", "S1-04"],
-      lands_in: "Section 1 · Background & market (estimate)",
+      lands_in: "Section 3 · Q1 (estimate)",
     },
     {
       gap_id: 2, gap: "Whether food & packaging really leads cobot orders", recommended_method: "expert_call",
@@ -24,7 +24,7 @@ export const sampleExpertCalls: ExpertCallsPlan = {
       questions: ["Which packing or palletising tasks have you automated, and why with cobots?", "What payback did you need to approve it?", "What stopped other lines from being automated?"],
       target_profile: "Plant and operations managers at food and beverage packaging factories in southern Vietnam",
       search_query: "plant managers at food packaging factories in Vietnam who automated packing lines", matches_found: 214, expert_refs: ["S2-03", "S2-07", "S1-01"],
-      lands_in: "Section 4 · Initial hypotheses",
+      lands_in: "Section 3 · Q1 hypothesis",
     },
   ],
   experts: [

@@ -27,14 +27,19 @@ The consultant picks a method, edits, and either adds it to their workplan or se
 
 ## Inputs
 
-- `get_proposal`: the consultant's current proposal, including key questions with issue types, hypotheses with evidence scores, estimates, and the numbered gaps.
+- `get_proposal`: the consultant's current proposal. It includes the questions, each with its hypothesis, evidence score, estimates and what's needed to validate it. It also includes the numbered gaps, each with:
+  - its **priority** (relevance × how little data exists online);
+  - an independent web **recheck** run just before planning (still open, partly answered or answered online, with sources).
 - `crustdata_search`: semantic people search. **Search only.**
   - It returns anonymous profiles with a ref such as `S1-07`, a title, company, location, tenure and a Crustdata fit (strong / possible / weak).
   - Names and contact details are never returned, and you must never ask for them.
 
 ## Steps
 
-1. **Read the proposal and the gaps.** For each gap, find the hypothesis, estimate or question it belongs to, and its issue type.
+1. **Read the proposal and the gaps.** For each gap, find the question it belongs to (q_id) and its issue type.
+   - Order `gap_plans` by priority, highest first.
+   - If the recheck found a gap answered online, say so in `why_method` and propose the lightest method, or none if the public data is enough.
+   - Spend searches and experts on the high-priority gaps.
 2. **Draft 2–4 questions per gap**, worked back from the hypothesis.
    - Ask for facts and experience, not agreement. Write "What utilization does a cabinet need to break even?", not "Do you agree utilization is the problem?".
    - Make each question answerable by the target profile.
@@ -50,7 +55,7 @@ The consultant picks a method, edits, and either adds it to their workplan or se
    - seniority and how close they are to the topic;
    - how recent their experience is.
    For each gap, list its best 1–3 refs in `expert_refs`. Write `why_relevant` tied to gap numbers. Use only facts the search returned.
-6. **Where the results land.** Name the section the results will update. Usually it is "Section 4 · Initial hypotheses" (the confidence score is updated). Use Section 1 for market figures and estimates.
+6. **Where the results land.** Name the question the results will update, for example "Section 3 · Q2 hypothesis". Its evidence score and confidence will update, and so will its estimate if the gap is a figure.
 7. **Refine suggestions.** Add 3–4 short, one-click refinements specific to this plan, for example "Only Ho Chi Minh City" or "Add a buyer from a beverage bottler".
 8. **Uncovered gaps.** List any gap no profile covers well, and the profile Arches would recruit for it.
 

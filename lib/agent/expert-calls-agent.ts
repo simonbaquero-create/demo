@@ -4,6 +4,8 @@ import { crustdataConfigured, searchPeople } from "../crustdata";
 import { describeEdits, diffLeaves } from "../edits";
 import { ExpertCallsPlan, expertCallsJsonSchema } from "../schemas/expert-calls";
 import type { Candidate, StoredProject } from "../store/projects";
+import type { GapCheck } from "./gap-check-agent";
+import { gapPriority } from "../gap-priority";
 
 export const EXPERT_CALLS_SKILL = "research-desk-expert-calls";
 const SERVER = "arches";
@@ -19,7 +21,7 @@ function clientCompanies(project: StoredProject): string[] {
   return /unconfirmed|not disclosed|anonymous/i.test(v) ? [] : [v.split(/[,/(–-]/)[0]];
 }
 
-function createServer(project: StoredProject, candidates: Record<string, Candidate>, counter: { searches: number }) {
+function createServer(project: StoredProject, candidates: Record<string, Candidate>, counter: { searches: number }, gapChecks: (GapCheck | null)[] = []) {
   let searchNo = 0;
   const proposal = project.proposal!.current;
   return createSdkMcpServer({
@@ -41,11 +43,17 @@ function createServer(project: StoredProject, candidates: Record<string, Candida
                   client: project.brief.client_and_department,
                   decision: project.brief.decision_to_make,
                   scope: project.brief.scope,
-                  key_questions: proposal.key_questions.questions,
-                  hypotheses: proposal.hypotheses.rows,
-                  estimates: proposal.background.estimates.map((e) => ({ metric: e.metric, low: e.low, high: e.high, most_sensitive_input: e.most_sensitive_input, confidence: e.confidence })),
+                  questions: proposal.hypotheses.questions.map((q) => ({
+                    id: q.id, question: q.question, issue_type: q.issue_type, hypothesis: q.hypothesis, sub_questions: q.sub_questions,
+                    evidence: q.evidence, evidence_score: q.evidence_score, confidence: q.confidence, cannot_say: q.cannot_say, to_validate: q.to_validate,
+                    estimates: q.estimates.map((e) => ({ metric: e.metric, low: e.low, high: e.high, most_sensitive_input: e.most_sensitive_input, confidence: e.confidence })),
+                  })),
                   approach_calls: proposal.approach.expert_calls_total,
-                  gaps: proposal.gaps.map((g, i) => ({ id: i + 1, ...g })),
+                  gaps: proposal.gaps.map((g, i) => {
+                    const c = gapChecks[i];
+                    const online = c?.online_data ?? g.online_data;
+                    return { id: i + 1, ...g, priority: c?.verdict === "answered_online" ? 0 : gapPriority({ relevance: g.relevance, online_data: online }), recheck: c ?? "not checked" };
+                  }),
                 },
                 null,
                 2,
@@ -93,6 +101,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     `/${EXPERT_CALLS_SKILL}`,
     "",
     "You are inside Arches Research Desk. The reader is a consultant who just drafted a proposal to their own client. Call get_proposal first, then for every gap propose a method (ai_interview, b2b_survey or expert_call), draft questions and a target profile, and search Crustdata.",
+    "Each gap comes with an independent web re-check (recheck) and a priority (relevance × scarcity of online data). Order gap_plans by priority, highest first. For a gap the re-check found answered online, say so in why_method and propose the lightest method, or none if the public data is enough; spend searches and experts on high-priority gaps.",
     "Return the plan through the structured output. Use only refs that crustdata_search returned in this run.",
   ];
   const prev = project.expert_calls;
@@ -115,6 +124,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
 
 export async function* runExpertCallsAgent(opts: {
   project: StoredProject;
+  gapChecks?: (GapCheck | null)[];
   mode: "build" | "rework";
   instructions?: string;
   model?: string;
@@ -122,6 +132,7 @@ export async function* runExpertCallsAgent(opts: {
 }): AsyncGenerator<ExpertCallsEvent> {
   const candidates: Record<string, Candidate> = {};
   const counter = { searches: 0 };
+  const gapChecks = opts.gapChecks ?? [];
   const abortController = new AbortController();
   opts.signal?.addEventListener("abort", () => abortController.abort());
   try {
@@ -133,7 +144,7 @@ export async function* runExpertCallsAgent(opts: {
         settingSources: ["project"],
         skills: [EXPERT_CALLS_SKILL],
         tools: ["Skill"], // no web, shell or files: Crustdata and the proposal only
-        mcpServers: { [SERVER]: createServer(opts.project, candidates, counter) },
+        mcpServers: { [SERVER]: createServer(opts.project, candidates, counter, gapChecks) },
         allowedTools: [`mcp__${SERVER}__*`],
         maxTurns: 30,
         outputFormat: { type: "json_schema", schema: expertCallsJsonSchema },
@@ -151,7 +162,7 @@ export async function* runExpertCallsAgent(opts: {
       if (message.type !== "result") continue;
       if (message.subtype === "success" && !message.is_error && message.structured_output) {
         const parsed = ExpertCallsPlan.safeParse(message.structured_output);
-        const plannedProfiles = parsed.success ? new Set(parsed.data.gap_plans.map((g) => g.search_query.trim().toLowerCase())).size : 0;
+        const plannedProfiles = parsed.success ? new Set(parsed.data.gap_plans.map((g) => g.search_query.trim().toLowerCase()).filter(Boolean)).size : 0;
         if (parsed.success && crustdataConfigured() && opts.mode === "rework" && counter.searches < Math.max(1, plannedProfiles)) {
           yield { type: "error", message: `The re-plan ran ${counter.searches} of ${plannedProfiles} expert searches, so it wasn't saved. Try again.` };
         } else if (parsed.success) yield { type: "plan", plan: parsed.data, candidates };

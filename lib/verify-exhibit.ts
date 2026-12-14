@@ -6,14 +6,14 @@ const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(1e-9, Math.a
 /** Every number already in the proposal (exhibits and estimates), with the source it came from. */
 export function projectFigures(p: Proposal): { value: number; source: string }[] {
   const out: { value: number; source: string }[] = [];
-  for (const e of p.background.exhibits) {
+  for (const e of p.hypotheses.questions.flatMap((q) => q.exhibits)) {
     for (const s of e.series) for (const v of s.values) if (v != null) out.push({ value: v, source: e.source });
     for (const r of e.rows) for (const c of r) {
       const n = Number(String(c).replace(/[,\s%]/g, ""));
       if (c.trim() && Number.isFinite(n)) out.push({ value: n, source: e.source });
     }
   }
-  for (const est of p.background.estimates) {
+  for (const est of p.hypotheses.questions.flatMap((q) => q.estimates)) {
     for (const v of [est.low, est.mid, est.high]) out.push({ value: v, source: `Estimate: ${est.metric}` });
     for (const a of est.approaches) for (const v of [a.low, a.high]) if (v != null) out.push({ value: v, source: `Estimate: ${est.metric} (${a.name})` });
   }

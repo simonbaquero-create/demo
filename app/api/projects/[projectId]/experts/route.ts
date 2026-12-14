@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { runExpertCallsAgent } from "@/lib/agent/expert-calls-agent";
+import { checkAllGaps } from "@/lib/agent/gap-check-agent";
 import { diffLeaves } from "@/lib/edits";
 import { checkExpertCalls } from "@/lib/expert-calls-checks";
 import { ExpertCallsPlan } from "@/lib/schemas/expert-calls";
@@ -45,7 +46,20 @@ export async function POST(req: Request, { params }: Ctx) {
   const stream = new ReadableStream({
     async start(controller) {
       const send = (e: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(e)}\n\n`));
-      for await (const ev of runExpertCallsAgent({ project, mode: body.data.mode, instructions: body.data.instructions, model: process.env.EXPERTS_MODEL, signal: req.signal })) {
+      const gaps = project.proposal!.current.gaps;
+      // Second, independent web check of every gap before planning (reused on re-plans).
+      let gapChecks = project.expert_calls?.gap_checks;
+      if (body.data.mode === "build" || !gapChecks || gapChecks.length !== gaps.length) {
+        const context = `${project.proposal!.current.title}. Client: ${project.brief.client_and_department}. Scope: ${project.brief.scope}.`;
+        gapChecks = await checkAllGaps(gaps, context, {
+          model: process.env.GAPCHECK_MODEL || process.env.EXPERTS_MODEL,
+          signal: req.signal,
+          onStart: (i) => send({ type: "progress", label: `Checking gap ${i + 1} online: ${gaps[i].gap}` }),
+        });
+        const answered = gapChecks.filter((c) => c?.verdict === "answered_online").length;
+        send({ type: "progress", label: `Gap checks done${answered ? `: ${answered} answered online` : ""}` });
+      }
+      for await (const ev of runExpertCallsAgent({ project, gapChecks, mode: body.data.mode, instructions: body.data.instructions, model: process.env.EXPERTS_MODEL, signal: req.signal })) {
         if (ev.type !== "plan") {
           send(ev);
           continue;
@@ -67,6 +81,7 @@ export async function POST(req: Request, { params }: Ctx) {
               edited_at: null,
               history: [...(prev?.history ?? []), body.data.mode === "build" ? { at: now, kind: "generated" } : { at: now, kind: "reworked", edits }],
               choices: prev?.choices ?? {},
+              gap_checks: gapChecks,
             },
           });
           send({ type: "saved", checks });

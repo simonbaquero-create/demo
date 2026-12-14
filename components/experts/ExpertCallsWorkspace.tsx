@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { diffLeaves, setIn, type Path } from "@/lib/edits";
+import { gapPriority, PRIORITY_LABEL } from "@/lib/gap-priority";
 import { leadTimeText, OFFERINGS } from "@/lib/offerings";
 import type { CheckResult } from "@/lib/proposal-checks";
 import { type ExpertCallsPlan, type GapChoice, Method } from "@/lib/schemas/expert-calls";
@@ -12,7 +13,9 @@ import { readEvents } from "@/lib/stream-events";
 import { Ed, RemoveBtn, Text, TextList } from "../proposal/fields";
 import { RunLog } from "../proposal/ProposalWorkspace";
 
-type Gap = { gap: string; why_it_matters: string; who_could_answer: string };
+type Gap = { gap: string; why_it_matters: string; who_could_answer: string; relevance: "High" | "Med" | "Low"; online_data: "none" | "thin" | "some" };
+type Check = { verdict: "still_open" | "partly_answered" | "answered_online"; findings: string; sources: { title: string; url: string }[]; online_data: "none" | "thin" | "some" } | null;
+const VERDICT = { still_open: "Still open", partly_answered: "Partly answered online", answered_online: "Answered online" } as const;
 type RunEvent = { type: "progress"; label: string } | { type: "saved"; checks: CheckResult } | { type: "error"; message: string };
 
 /**
@@ -159,7 +162,8 @@ export function ExpertCallsWorkspace({
       <div className="cg">
         <h1 className="page-title">Close the gaps in your proposal</h1>
         <p className="lede">
-          Your proposal has {gaps.length} open gap{gaps.length === 1 ? "" : "s"}. For each one, Arches recommends the expert insight that closes it best (an AI interview, a B2B
+          Your proposal has {gaps.length} open gap{gaps.length === 1 ? "" : "s"}, ranked by how much your client&apos;s decision depends on them and how little data
+          exists online. Arches first checks each gap again online, then recommends the expert insight that closes it best (an AI interview, a B2B
           survey or an expert call), drafts the questions from your hypotheses and finds who to ask. You review everything before it&apos;s sent.
         </p>
         <ol className="cg-gaplist">
@@ -193,6 +197,14 @@ export function ExpertCallsWorkspace({
   const byRef = new Map(draft.experts.map((e) => [e.ref, e]));
   const decided = Object.keys(choices).length;
   const sentAsIs = choice?.status === "sent" && choice.method === method;
+  const gapChecks: Check[] = (state.gap_checks ?? []) as Check[];
+  const priorityOf = (gapId: number) => {
+    const g = gaps[gapId - 1];
+    const c = gapChecks[gapId - 1];
+    if (!g) return 0;
+    return c?.verdict === "answered_online" ? 0 : gapPriority({ relevance: g.relevance, online_data: c?.online_data ?? g.online_data });
+  };
+  const gpCheck = gp ? gapChecks[gp.gap_id - 1] : null;
 
   return (
     <Ed.Provider value={{ draft, update, edited, locked }}>
@@ -218,11 +230,17 @@ export function ExpertCallsWorkspace({
 
         <div className="cg-body">
           <nav className="cg-gaps" aria-label="Gaps">
-            {plans.map((g, i) => {
+            {plans
+              .map((g, i) => ({ g, i }))
+              .sort((a, b) => priorityOf(b.g.gap_id) - priorityOf(a.g.gap_id) || a.i - b.i)
+              .map(({ g, i }) => {
               const c = choices[String(g.gap_id)];
+              const pr = priorityOf(g.gap_id);
               return (
                 <button key={g.gap_id} className={`cg-gap-item ${i === idx ? "is-active" : ""}`} onClick={() => setActive(i)} aria-current={i === idx}>
-                  <span className="cg-gap-n">Gap {g.gap_id}</span>
+                  <span className="cg-gap-n">
+                    Gap {g.gap_id} · <span className={`prio prio-${pr >= 6 ? "top" : pr >= 3 ? "med" : "low"}`}>{gapChecks[g.gap_id - 1]?.verdict === "answered_online" ? "Answered online" : PRIORITY_LABEL(pr)}</span>
+                  </span>
                   <span className="cg-gap-label">{g.gap}</span>
                   <span className={`cg-gap-status ${c ? `st-${c.status}` : ""}`}>
                     {c ? (c.status === "sent" ? `Sent · ${OFFERINGS[c.method].label}` : `In workplan · ${OFFERINGS[c.method].label}`) : `Suggested: ${OFFERINGS[g.recommended_method].label}`}
@@ -238,6 +256,21 @@ export function ExpertCallsWorkspace({
                 <h2 id="cg-q" className="section-title">How do you want to close this gap?</h2>
                 <p className="muted small">Pick a method. Questions and target profile are drafted from your hypotheses; you edit before anything is sent.</p>
                 <Text p={["gap_plans", idx, "gap"]} className="cg-gap-text" single />
+                {gpCheck && (
+                  <div className={`recheck rc-${gpCheck.verdict}`}>
+                    <span className="recheck-head">
+                      Checked again online: <strong>{VERDICT[gpCheck.verdict]}</strong> · {gpCheck.online_data === "none" ? "no usable public data" : gpCheck.online_data === "thin" ? "thin public data" : "some public data"}
+                    </span>
+                    <span>{gpCheck.findings}</span>
+                    {gpCheck.sources.length > 0 && (
+                      <span className="recheck-src">
+                        {gpCheck.sources.map((s) => (
+                          <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.title}</a>
+                        ))}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="cg-methods" role="radiogroup" aria-label="Method">

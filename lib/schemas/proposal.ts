@@ -2,7 +2,8 @@ import { z } from "zod";
 
 /**
  * The consultant's proposal to their client, as the research-desk-proposal skill defines it:
- * 6 sections plus the list of gaps that the next screen turns into proposed expert calls.
+ * a short background, the client situation, then MECE questions → hypotheses with their supporting
+ * exhibits and estimates, approach, team & fees, plus the gaps the next screen closes with expert insights.
  */
 
 export const SourceTag = z.enum(["Public", "Arches", "Public + Arches", "Gap", "Your team"]);
@@ -64,22 +65,19 @@ export const Proposal = z.object({
     .describe("4-7 lines telling the story in order (question → answer → evidence → implication); Low-confidence lines worded as hypotheses"),
   background: z.object({
     ...SectionBase,
-    mece_cut: z.string().describe("The single cut used across all charts, e.g. 'value chain stages'"),
-    exhibits: z.array(Exhibit),
-    exhibit_suggestions: z
+    overview: z
+      .string()
+      .describe("2-4 sentences: what the product is and how it's used. Not specific to the client's brief"),
+    facts: z
       .array(
         z.object({
-          title: z.string().describe("A so-what title for the exhibit, e.g. 'Food & packaging takes most cobot orders'"),
-          kind: z.enum(["bar", "stacked_bar", "line", "table"]),
-          argues: z.string().describe("What it would convince the client of, in one line"),
-          data_status: z.enum(["ready", "partial", "needs_experts"]).describe("ready: figures found; partial: some figures or a range; needs_experts: structure only until experts fill it"),
-          uses: z.string().describe("Which figures or sources it would draw on"),
-          missing: z.string().describe("What's missing for a complete version; empty if ready"),
+          topic: z.string().describe("e.g. 'Approval status', 'How it's sold', 'Recent news'"),
+          fact: z.string().describe("One sourced fact, specific to the market (dated if it's news)"),
+          source: z.string(),
+          accessed: z.string().describe("YYYY-MM-DD"),
         }),
       )
-      .describe("3-5 exhibits the consultant could add to make the pitch more convincing, including ones that depend on gaps"),
-    estimates: z.array(Estimate).describe("Triangulated estimates (synthesis methods §4); empty if official sources give the figures directly"),
-    to_confirm_with_experts: z.array(z.string()),
+      .describe("4-8 key facts: approval/regulation, usage, market structure, recent news. No client-specific analysis"),
   }),
   client_situation: z.object({
     ...SectionBase,
@@ -91,36 +89,41 @@ export const Proposal = z.object({
       }),
     ),
   }),
-  key_questions: z.object({
+  hypotheses: z.object({
     ...SectionBase,
+    mece_cut: z.string().describe("How the key questions split the client's decision without overlap, e.g. 'market size → competition → regulation → channel'"),
     questions: z.array(
       z.object({
         id: z.string().describe("Q1, Q2…"),
-        text: z.string(),
+        question: z.string().describe("A key question tied directly to the client's decision"),
+        issue_type: z.enum(["numbers", "regulation", "judgement"]),
+        hypothesis: z.string().describe("The answer we expect, stated as a so-what for the client"),
         sub_questions: z.array(
           z.object({
             id: z.string().describe("Q1.1, Q1.2…"),
             text: z.string(),
-            issue_type: z.enum(["numbers", "regulation", "judgement"]),
             answer_criterion: z.string().describe("What would answer it, starting with the first source: 'Interview: …' / 'Desk: …'"),
-            main_source: z.enum(["desk", "expert interview", "both"]),
           }),
         ),
-      }),
-    ),
-  }),
-  hypotheses: z.object({
-    ...SectionBase,
-    rows: z.array(
-      z.object({
-        q_id: z.string(),
-        hypothesis: z.string(),
-        evidence: z.string(),
-        evidence_source: z.string(),
+        evidence: z.string().describe("What public data shows so far, with sources"),
         evidence_score: z.number().int().min(0).max(5).describe("Synthesis methods §2 table: strongest item per evidence kind; cap 2 if sources conflict"),
         confidence: z.enum(["High", "Med", "Low"]).describe("4-5 High, 3 Med, 1-2 Low unless explained in cannot_say"),
+        exhibits: z.array(Exhibit).describe("Charts/tables that support this hypothesis (0-3)"),
+        estimates: z.array(Estimate).describe("Triangulated estimates this hypothesis needs (e.g. market size); empty if official sources give the figure"),
+        exhibit_suggestions: z
+          .array(
+            z.object({
+              title: z.string().describe("A so-what title, e.g. 'Food & packaging takes most cobot orders'"),
+              kind: z.enum(["bar", "stacked_bar", "line", "table"]),
+              argues: z.string().describe("What it would show the client, in one line"),
+              data_status: z.enum(["ready", "partial", "needs_experts"]),
+              uses: z.string().describe("Which figures or sources it would draw on"),
+              missing: z.string().describe("What's missing for a complete version; empty if ready"),
+            }),
+          )
+          .describe("1-3 more exhibits that would help prove this hypothesis, including ones that need experts"),
         cannot_say: z.string().describe("What we can't say yet; never empty"),
-        expert_validation: z.string().describe("What an expert must validate"),
+        to_validate: z.string().describe("What we must show the client to validate this hypothesis (the data or insight still needed)"),
       }),
     ),
   }),
@@ -170,23 +173,27 @@ export const Proposal = z.object({
   gaps: z
     .array(
       z.object({
-        section: z.enum(["background", "client_situation", "key_questions", "hypotheses", "approach", "team_fees"]),
+        section: z.enum(["background", "client_situation", "hypotheses", "approach", "team_fees"]),
+        q_id: z.string().describe("The question it belongs to (Q1…), or empty"),
         gap: z.string().describe("What is missing or unverified, stated precisely"),
         why_it_matters: z.string().describe("What the proposal can't say until this is closed"),
         who_could_answer: z.string().describe("Kind of person, by role and industry; never a named person"),
+        relevance: z.enum(["High", "Med", "Low"]).describe("How much the client's decision depends on closing this gap"),
+        online_data: z.enum(["none", "thin", "some"]).describe("How much usable public data exists for it, from your searches"),
       }),
     )
-    .describe("Every gap expert calls could close; the next screen proposes calls from this list"),
+    .describe("Every gap expert insights could close, ordered by priority (high relevance and little online data first)"),
 });
 export type Proposal = z.infer<typeof Proposal>;
 
 export const proposalJsonSchema = z.toJSONSchema(Proposal, { target: "draft-7" });
 
 export const SECTION_ORDER = [
-  ["background", "1. Background & market"],
+  ["background", "1. Background"],
   ["client_situation", "2. Client situation"],
-  ["key_questions", "3. Key questions"],
-  ["hypotheses", "4. Initial hypotheses"],
-  ["approach", "5. Approach & workplan"],
-  ["team_fees", "6. Team & fees"],
+  ["hypotheses", "3. Questions & hypotheses"],
+  ["approach", "4. Approach & workplan"],
+  ["team_fees", "5. Team & fees"],
 ] as const;
+
+export type ExhibitSuggestion = Proposal["hypotheses"]["questions"][number]["exhibit_suggestions"][number];

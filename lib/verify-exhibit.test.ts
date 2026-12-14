@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { verifyExhibit } from "./verify-exhibit";
 import { sampleProposal } from "./fixtures/sample-proposal";
 
-const base = sampleProposal.background.exhibits[0];
+const base = sampleProposal.hypotheses.questions[0].exhibits[0];
 
 test("a redraw that reuses the proposal's figures passes", () => {
   const next = { ...base, kind: "line" as const, title: "Installations keep rising" };

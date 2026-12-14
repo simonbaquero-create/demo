@@ -17,12 +17,12 @@ type RedrawEvent =
 
 export type RedrawResult = { exhibit: Exhibit; rationale: string; unsupported: string[]; problems: string[]; newFigures: number[] };
 
-/** Asks Arches to rebuild exhibit `index` of the saved proposal from a plain-language request. */
-export async function requestRedraw(projectId: string, index: number, request: string, onStep: (s: string) => void): Promise<RedrawResult> {
+/** Asks Arches to rebuild exhibit `index` of question `q` in the saved proposal from a plain-language request. */
+export async function requestRedraw(projectId: string, q: number, index: number, request: string, onStep: (s: string) => void): Promise<RedrawResult> {
   const res = await fetch(`/api/projects/${projectId}/proposal/exhibit`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ index, request }),
+    body: JSON.stringify({ q, index, request }),
   });
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Request failed");
   for await (const ev of readEvents<RedrawEvent>(res)) {
@@ -34,7 +34,7 @@ export async function requestRedraw(projectId: string, index: number, request: s
 }
 
 /** "Describe the chart you want": Arches rebuilds this exhibit from the proposal's figures (or sourced new ones) and says why. */
-function RedrawBox({ p, index }: { p: Path; index: number }) {
+function RedrawBox({ p, q, index }: { p: Path; q: number; index: number }) {
   const ctx = useContext(ProposalCtx);
   const { update, locked } = useEd();
   const [request, setRequest] = useState("");
@@ -52,7 +52,7 @@ function RedrawBox({ p, index }: { p: Path; index: number }) {
     setResult(null);
     try {
       if (!(await ctx.flush())) throw new Error("Your edits couldn't be saved first. Try again.");
-      const r = await requestRedraw(ctx.projectId, index, request, (s) => setSteps((x) => [...x, s]));
+      const r = await requestRedraw(ctx.projectId, q, index, request, (s) => setSteps((x) => [...x, s]));
       update(p, r.exhibit);
       setResult({ rationale: r.rationale, unsupported: r.unsupported, problems: r.problems, newFigures: r.newFigures });
       setRequest("");
@@ -193,11 +193,13 @@ const STATUS_LABEL = { ready: "Data ready", partial: "Partial data", needs_exper
  * Adding one builds it with the real figures (or the structure only) and, if it needs experts,
  * adds the missing data to the gaps list so it can be closed on the next screen.
  */
-export function SuggestedExhibits() {
+export function SuggestedExhibits({ q }: { q: number }) {
   const ctx = useContext(ProposalCtx);
   const { draft, update, locked } = useEd();
   const proposal = draft as import("@/lib/schemas/proposal").Proposal;
-  const list = proposal.background.exhibit_suggestions;
+  const question = proposal.hypotheses.questions[q];
+  const list = question.exhibit_suggestions;
+  const base: Path = ["hypotheses", "questions", q];
   const [busy, setBusy] = useState<number | null>(null);
   const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -209,23 +211,23 @@ export function SuggestedExhibits() {
     setBusy(i);
     setError(null);
     setStep("Adding…");
-    const index = proposal.background.exhibits.length;
+    const index = question.exhibits.length;
     try {
-      update(["background", "exhibits"], [
-        ...proposal.background.exhibits,
+      update([...base, "exhibits"], [
+        ...question.exhibits,
         { kind: s.kind, title: s.title, unit: "", year: "", source: "", accessed: "", categories: [], series: [], columns: [], rows: [], note: s.missing ? `To confirm with experts: ${s.missing}` : "" },
       ]);
-      update(["background", "exhibit_suggestions"], list.filter((_, j) => j !== i));
+      update([...base, "exhibit_suggestions"], list.filter((_, j) => j !== i));
       if (s.data_status !== "ready" && s.missing) {
-        update(["gaps"], [...proposal.gaps, { section: "background", gap: s.missing, why_it_matters: `Needed for the exhibit "${s.title}"`, who_could_answer: "" }]);
+        update(["gaps"], [...proposal.gaps, { section: "hypotheses", q_id: question.id, gap: s.missing, why_it_matters: `Needed to show "${s.title}" (${question.id})`, who_could_answer: "" }]);
       }
       if (!(await ctx.flush())) throw new Error("Couldn't save before building the exhibit.");
       const request =
         s.data_status === "needs_experts"
-          ? `Build "${s.title}" as a ${s.kind}. It argues: ${s.argues}. Build the structure only (labels, columns, series names) with empty values; don't invent numbers. In note, say what experts must fill: ${s.missing}.`
-          : `Build "${s.title}" as a ${s.kind}. It argues: ${s.argues}. Use: ${s.uses}.${s.missing ? ` Some data is missing (${s.missing}): use what exists, show ranges where sources give them, and say what's missing in note.` : ""}`;
-      const r = await requestRedraw(ctx.projectId, index, request, setStep);
-      update(["background", "exhibits", index], r.exhibit);
+          ? `Build "${s.title}" as a ${s.kind} to support ${question.id} (${question.hypothesis}). It argues: ${s.argues}. Build the structure only (labels, columns, series names) with empty values; don't invent numbers. In note, say what experts must fill: ${s.missing}.`
+          : `Build "${s.title}" as a ${s.kind} to support ${question.id} (${question.hypothesis}). It argues: ${s.argues}. Use: ${s.uses}.${s.missing ? ` Some data is missing (${s.missing}): use what exists, show ranges where sources give them, and say what's missing in note.` : ""}`;
+      const r = await requestRedraw(ctx.projectId, q, index, request, setStep);
+      update([...base, "exhibits", index], r.exhibit);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -235,8 +237,8 @@ export function SuggestedExhibits() {
 
   return (
     <div className="suggested">
-      <h3 className="sub-title">Suggested exhibits for your pitch</h3>
-      <p className="muted small">Pick the ones that will convince your client. Exhibits that need experts are added as a frame and listed as gaps.</p>
+      <h4 className="sub-title">More exhibits that could prove it</h4>
+      <p className="muted small">Pick what will convince your client. Exhibits that need experts are added as a frame and listed as gaps.</p>
       <ul className="suggested-list">
         {list.map((s, i) => (
           <li key={`${s.title}-${i}`} className="suggested-item reveal" style={{ "--i": i } as React.CSSProperties}>
@@ -261,6 +263,7 @@ export function SuggestedExhibits() {
 /** One exhibit: chart or table preview plus its data and sourcing, all editable. */
 export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }) {
   const index = Number(p[p.length - 1]);
+  const q = Number(p[2]);
   const { draft, update, locked } = useEd();
   const e = getIn(draft, p) as Exhibit;
   const isTable = e.kind === "table";
@@ -304,7 +307,7 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
       </div>
 
       {!isTable && <ExhibitChart key={JSON.stringify([e.kind, e.categories, e.series.length])} e={e} />}
-      <RedrawBox p={p} index={index} />
+      <RedrawBox p={p} q={q} index={index} />
 
       <details className="exhibit-data" open={isTable}>
         <summary>{isTable ? "Table" : "Chart data"}</summary>

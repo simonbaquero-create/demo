@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { runProposalAgent } from "@/lib/agent/proposal-agent";
 import { diffLeaves } from "@/lib/edits";
+import { sortGaps } from "@/lib/gap-priority";
 import { checkProposal } from "@/lib/proposal-checks";
 import { Proposal } from "@/lib/schemas/proposal";
 import { projectStore } from "@/lib/store/projects";
@@ -41,6 +42,7 @@ export async function POST(req: Request, { params }: Ctx) {
           send(ev);
           continue;
         }
+        ev.proposal.gaps = sortGaps(ev.proposal.gaps);
         const now = new Date().toISOString();
         const edits = project.proposal ? diffLeaves(project.proposal.model_version, project.proposal.current).length : 0;
         const checks = checkProposal(ev.proposal);

@@ -1,6 +1,6 @@
 ---
 name: "research-desk-proposal"
-description: "Draft a consultant's proposal to their client in 6 fixed sections (market background, client situation, key questions, hypotheses, approach, mock team & fees), each tagged by source, and list the gaps expert insights could close."
+description: "Draft a consultant's proposal to their client: brief background, client situation, MECE questions leading to hypotheses with supporting charts and tables, approach, mock team & fees, and ranked gaps expert insights could close."
 ---
 
 # Research Desk proposal
@@ -45,82 +45,81 @@ Every section header carries one tag:
 
 Inside sections, label every figure, chart and table with its source and access date. Never mix an unsourced number into a sourced chart.
 
-## The 6 sections (always in this order)
+## The structure (always in this order)
 
-Each section is a heading, then a 1–2 line so-what message (a conclusion, not a topic label), then the supporting tables or charts.
+The proposal tells a story: a short introduction to the market, the client's situation, then the core of the proposal. That core is the key questions, the hypothesis each one leads to, and the charts and tables that support it.
 
-### 1. Background & market (Public + Arches)
+Market facts that support the client's case (for example "Japan's myopia-control market is large and growing") are **hypotheses**, not background. Even with data in hand, they belong in section 3 with a confidence level and what still needs validating.
 
-A consulting-style overview of the market, built from the web search and the public information already found.
+Each section has a heading, then a 1–2 line so-what message (a conclusion, not a topic label), then its content.
 
-- **One MECE cut.** Pick one cut that covers the whole market with no overlap (value chain stages, segments by end use, or regions that sum to the total). Use the same cut in every chart in the section.
-- **Typical exhibits:**
-  - market size and growth (bar or line)
-  - segment or regional split (a stacked bar or table that sums to 100%)
-  - key players table (player × segment × position)
-  - drivers and constraints table
-- **Units and sources.** Every chart states its unit, year and source.
-- **Reconciling.** Totals must reconcile across exhibits. If sources disagree, show the range and say so rather than picking one silently.
-- **Recency.** Only use figures whose source and recency were checked. Mark anything older than about 2 years, or likely changed by new regulation.
-- **Estimates.** When no single official source gives the market size (or a share or revenue) the proposal needs, estimate it by triangulation (synthesis-methods §4). That means a definition first, then at least two approaches, conversions with sourced factors, and the 1.5× divergence rule. Hold the result as a range with a midpoint, mark whether the approaches are independent, and name the most sensitive input. Record each estimate in `estimates`, and show it as an exhibit that states what it was calculated from. If the most sensitive input is Low confidence, give only the range and add a gap.
-- **Exhibit suggestions.** Beyond the exhibits you built, suggest 3–5 more in `exhibit_suggestions`. The consultant picks the ones that make the most convincing pitch for their client. Pick charts, tables or graphs that would persuade this client of this decision: for example a segment ranking, a player × segment map, cost-versus-payback, or an adoption trend. Give each one:
-  - a so-what title;
-  - a chart type;
-  - what it argues;
-  - the figures it would use;
-  - a data status: **ready** (the figures were found), **partial** (some figures, or only a range) or **needs_experts** (a structure only, which experts would fill). Say what's missing.
-  Include suggestions that depend on gaps. They show the client what the project will deliver, and they make the case for closing the gaps.
-- **To confirm with experts.** Put recent developments that public sources can't yet explain into a short "To confirm with experts" box.
+### 1. Background (Public)
+
+A **brief** introduction to the product and the market. It is **not specific to the client's brief**. No analysis and no charts.
+
+- **overview:** 2–4 sentences on what the product is and how it's used.
+- **facts:** 4–8 sourced key facts about the market, such as:
+  - approval or regulatory status;
+  - how the product is sold and used;
+  - market structure;
+  - recent news (dated).
+  Each fact has a source and an access date.
 
 ### 2. Client situation (Public + Arches)
 
 Fill this from the intake brief, plus public information on the client's company where relevant.
 
 - **Rows:**
-  - who the client is
-  - what decision is at stake, and by when
-  - scope (geography, segment, time frame)
-  - constraints (budget, deadline, sensitivities)
+  - who the client is;
+  - what decision is at stake, and by when;
+  - scope (geography, segment, time frame);
+  - constraints (budget, deadline, sensitivities).
 - **Wording.** Use the terms from the intake. Keep the client anonymous if the intake says so.
 - **Missing items** are listed as Gap, never invented.
 
-### 3. Key questions (Public + Arches)
+### 3. Questions & hypotheses (the core)
 
-The questions the consultant's project will answer for the client.
+Work back from the client's decision. Set **2–5 key questions** that together answer it, MECE (synthesis-methods §1):
+- answering every question answers the decision;
+- the questions don't overlap.
 
-- **Issue tree.** 2–4 key questions, each split into sub-questions, numbered Q1, Q1.1 and so on. MECE at each level. Use the two tests in synthesis-methods §1: answering all the children answers the parent, and the children don't overlap.
-- **Issue type.** Give each sub-question one type: numbers, regulation or judgement.
-- **What would answer it.** For each sub-question, write the deciding criterion, starting with the source to use first (for example "Interview: …" or "Desk: …").
-- **Precision.** Each sub-question names who and what precisely. No vague, undefined terms.
-- **Main source.** For each sub-question, mark the main source: desk, expert interview, or both.
+Write the cut in `mece_cut`, for example "market size → competition → regulation → channel".
 
-### 4. Initial hypotheses (Arches)
+For each question (Q1, Q2…):
 
-One hypothesis per key question, or per important sub-question.
+- **question:** tied directly to the client's decision.
+- **issue_type:** numbers, regulation or judgement.
+- **hypothesis:** the answer you expect, stated as a so-what for the client. A hypothesis is expected even when the evidence is thin.
+- **sub_questions:** split until one kind of source can answer each one, with "what would answer it" (for example "Interview: …" or "Desk: …").
+- **evidence:** what public data shows so far, with sources.
+- **evidence_score** (0–5) and **confidence:** from the synthesis-methods §2 table. 4–5 is High, 3 is Med, 1–2 is Low.
+- **exhibits:** 0–3 charts or tables that support or test this hypothesis, following references/chart-rules.md. Choose the chart from the message.
+  - Use real sourced figures. Where the data runs out, show ranges or a frame, and say what's missing in the note.
+- **estimates:** if the hypothesis needs a figure no official source gives (market size, share, revenue), triangulate it (synthesis-methods §4).
+  - Record a definition, at least two approaches, a range, the independence of the approaches, and the most sensitive input.
+  - If that input is Low confidence, show the range only.
+- **exhibit_suggestions:** 1–3 more exhibits that would help prove this hypothesis to the client. Give each one:
+  - a title, a chart type, what it argues and the figures it would use;
+  - a data status: ready, partial or needs_experts;
+  - what's missing.
+  Include ones that need experts. They show the client what the project will deliver.
+- **cannot_say:** what we can't say yet. Never empty.
+- **to_validate:** what we must show the client to validate the hypothesis. Focus on this even when confidence is low: name the data or insight that would settle it.
 
-- **Table columns:** Q number / hypothesis / supporting evidence so far (with source) / evidence score 0–5 / confidence (High, Med or Low) / what we can't say yet / what an expert must validate.
-- **Evidence score.** Score from the table in synthesis-methods §2, using the question's issue type:
-  - count only the strongest item of each evidence kind;
-  - count non-independent sources once;
-  - cap the score at 2 while sources conflict.
-- **Confidence follows the score:** 4–5 is High, 3 is Med, 1–2 is Low. If you set it differently, explain why under "what we can't say yet".
-- **What we can't say yet** is never empty.
-- **Low and Med confidence.** Every hypothesis with Low or Med confidence is a gap. Name exactly which fact would raise the confidence.
-
-### 5. Approach & workplan (Gap until confirmed)
+### 4. Approach & workplan (Gap until confirmed)
 
 How the consultant's team will run the project for the client.
 
-- **Approach.** How each question is answered (desk, expert calls, survey, site visits), shown as a source × question matrix.
+- **Approach.** How each question is answered (desk, expert calls, survey, site visits), shown as a source × question matrix with one row per Q.
 - **Workplan.** The phases in order, shown as chevrons. Then a week-by-week schedule with dated milestones (kickoff, interim, final) that fits the client's deadline from the intake.
-- **Call counts.** The number of expert calls planned for the project must equal the quantity in section 6's fees.
+- **Call counts.** The number of expert calls planned for the project must equal the quantity in section 5's fees.
 - **Tag.** Keep the tag at Gap while dates or scope aren't confirmed, and say what needs confirming.
 
-### 6. Team & fees (Your team: mock)
+### 5. Team & fees (Your team: mock)
 
 - **SAMPLE marking.** Use mock data, clearly marked SAMPLE on the section and in each table. The consultant's team replaces it.
 - **Team.** 2–3 placeholder roles (for example Project lead, Senior consultant, Analyst) with generic descriptions. No real names, and no invented careers of real people.
-- **Fees.** A table with item / description / quantity / unit price / amount / total, plus conditions (tax excluded, validity). Quantities must match section 5.
+- **Fees.** A table with item / description / quantity / unit price / amount / total, plus conditions (tax excluded, validity). Quantities must match section 4.
 
 ## Executive summary (the storyline)
 
@@ -136,14 +135,19 @@ Add 3–4 `rework_suggestions`: short, one-click changes the consultant is likel
 
 After the sections, list every gap in the draft. Each gap has four parts:
 
-- **section**: which of the 6 sections it sits in.
+- **section**: which section it sits in (usually hypotheses).
 - **gap**: what is missing or unverified, stated precisely (for example "Share of cobots in 2024 robot installations in Vietnam" rather than "market data").
 - **why_it_matters**: what the proposal can't say until it is closed.
 - **who_could_answer**: the kind of person who would know, by role and industry (for example "Former sales manager at a cobot integrator in southern Vietnam"). Never a named person.
+- **relevance**: High, Med or Low, for how much the client's decision depends on closing it.
+- **online_data**: none, thin or some, for how much usable public data your searches found.
+- **q_id**: the question it belongs to.
+
+Order the gaps by priority. High relevance with little online data comes first, because that's where expert insights add the most. The app also sorts them this way.
 
 Include all of these:
-- every "To confirm with experts" item
-- every Low or Med confidence hypothesis (an evidence score of 3 or less)
+- every Low or Med confidence hypothesis (an evidence score of 3 or less), tied to its question through `q_id`
+- every exhibit suggestion that needs experts
 - every estimate whose most sensitive input is Low confidence, or rests on one source
 - every client-situation Gap that a market expert (rather than the client) could fill
 
@@ -155,20 +159,18 @@ Leave out items only the client can answer, such as their budget; those stay as 
 - One point per section. Merge thin sections rather than padding them.
 - Use the client's terms consistently across sections.
 - Use real company names, people and figures only with a source. Otherwise describe by role or business type.
-- Numbers (call counts, weeks, fees) match across sections 5 and 6. If one changes, update both.
+- Numbers (call counts, weeks, fees) match across sections 4 and 5. If one changes, update both.
 - On a rework, update everything a change touches (synthesis-methods §6): a changed figure updates the conclusions, estimates, exhibits and executive summary that use it.
 
 ## Final check
 
 - The executive summary and the headlines read as the same story; Low-confidence lines are worded as hypotheses.
-- Every sub-question has an issue type and a "what would answer it" criterion.
-- Every hypothesis has an evidence score, a confidence that matches it (or a reason for the difference), and a "what we can't say yet".
+- Background is brief, sourced and not specific to the client's brief, with no analysis or charts.
+- There are 2–5 key questions, MECE, with the cut stated.
+- Every question has a hypothesis, an evidence score with a matching confidence (or a reason for the difference), "what we can't say yet" and "what we need to show the client".
+- Every exhibit sits under the hypothesis it supports, is sourced and dated, and passes the chart rules.
 - Every estimate has a definition, at least two approaches (or a "can't build" row), a range, an independence note, and an explanation for any divergence above 1.5×.
-- Sections are in the 6-section order, each with the right source tag.
-- Section 1 charts are MECE, sourced, dated, and reconcile with each other.
 - No intake question is re-asked, and missing information is shown as Gap.
-- Every hypothesis has an expert validation point.
-- Team and fees are visibly marked SAMPLE.
-- Call counts are consistent between the approach and the fees.
-- The gaps list covers every "To confirm with experts" item and every Low or Med confidence hypothesis.
+- Team and fees are visibly marked SAMPLE, and call counts are consistent between the approach and the fees.
+- The gaps list covers every Low or Med confidence hypothesis and every exhibit that needs experts, ranked by priority.
 - The draft is written in the consultant's voice to their client, and Arches is never pitched inside it.

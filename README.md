@@ -47,11 +47,18 @@ Research Desk is for **consultants** writing proposals to **their own clients**.
 
 **Draft my proposal** runs the `research-desk-proposal` skill (`.claude/skills/research-desk-proposal/SKILL.md`) through the Agent SDK. The skill has web search and fetch, plus an in-process `arches` MCP server with `get_intake_brief`.
 
-The skill returns structured output (`lib/schemas/proposal.ts`):
-- **6 sections:** background & market, client situation, key questions, initial hypotheses, approach & workplan, team & fees (SAMPLE). Each is tagged Public / Arches / Public + Arches / Gap / Your team.
-- **A gaps list.** Each gap has what's missing, why it matters and who would know (a role, never a name). This list is the hand-off to screen 3.
+The proposal tells a story (`lib/schemas/proposal.ts`):
+1. **Background:** a brief, non-client-specific introduction. What the product is and how it's used, plus sourced key facts: approval status, how it's sold, recent news.
+2. **Client situation**, from the intake.
+3. **Questions & hypotheses, the core.** 2–5 MECE key questions. Each one has:
+   - the hypothesis it leads to;
+   - the charts, tables and triangulated estimates that support it;
+   - an evidence score out of 5 and a confidence level;
+   - what we can't say yet, and what we need to show the client to validate it.
+   Market facts that support the client's case live here as hypotheses, not in Background.
+4. **Approach & workplan**, then 5. **Team & fees (SAMPLE)**.
 
-The draft is written in the consultant's voice and never pitches Arches.
+Plus an executive summary and the **gaps**, ranked by priority (`lib/gap-priority.ts`): relevance to the client's decision × how little data exists online. They hand off to screen 3.
 
 **Everything on the page is editable:** headings, so-whats, tags, table cells, chart data, lists, fees and the gaps. You can also add or remove rows.
 - Edits save automatically (`PUT /api/projects/:id/proposal`) and are highlighted against Arches' draft. The project keeps both versions: `model_version` and `current`.
@@ -67,7 +74,11 @@ The draft is written in the consultant's voice and never pitches Arches.
 
 ## How closing the gaps works (screen 3)
 
-`/projects/<id>/experts` asks, gap by gap: **How do you want to close this gap?** It runs the `research-desk-expert-calls` skill.
+`/projects/<id>/experts` asks, gap by gap: **How do you want to close this gap?**
+
+When the consultant presses **Plan how to close these gaps**, each gap first gets an **independent web re-check** (`lib/agent/gap-check-agent.ts`). These run as separate fresh runs, a few in parallel, and each reports still open, partly answered or answered online, with sources. Gaps are re-ranked with the result, and an answered gap gets the lightest method or none.
+
+The `research-desk-expert-calls` skill then plans each gap, highest priority first.
 
 **What the skill does for each gap in the proposal:**
 - recommends a method: **AI interview** (preview), **B2B survey** or **expert call**, from `lib/offerings.ts`;
