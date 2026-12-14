@@ -41,6 +41,10 @@ export const ExpertCallsPlan = z.object({
     minutes_per_call: z.number().int(),
     timing: z.string().describe("e.g. 'Calls this week, findings in your proposal by Friday'"),
   }),
+  refine_suggestions: z
+    .array(z.string())
+    .max(4)
+    .describe("3-4 one-click refinements the consultant may want, specific to this plan (e.g. 'Add a buyer from a beverage bottler'); under ~10 words each"),
   uncovered_gaps: z.array(z.string()).describe("Gaps no profile covers well, and what custom recruiting would target"),
 });
 export type ExpertCallsPlan = z.infer<typeof ExpertCallsPlan>;

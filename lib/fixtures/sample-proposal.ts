@@ -46,6 +46,7 @@ export const sampleProposal: Proposal = {
     fees: [{ item: "Expert calls", kind: "expert_calls", description: "60-min calls", quantity: 6, unit_price: 800, amount: 4800 },
       { item: "Desk research", kind: "other", description: "Market model", quantity: 1, unit_price: 6000, amount: 6000 }],
     total: 10800, conditions: ["Valid 30 days"] },
+  rework_suggestions: ["Focus the hypotheses on footwear", "Shorten the workplan to 3 weeks", "Add a competitor landscape table"],
   gaps: [
     { section: "background", gap: "Share of cobots within robot installations", why_it_matters: "Market size can't be stated for cobots alone", who_could_answer: "Sales manager at a cobot integrator in Vietnam" },
     { section: "hypotheses", gap: "Q1: whether food & packaging really leads cobot orders", why_it_matters: "The recommended entry segment rests on it", who_could_answer: "Plant manager at a food packaging company in southern Vietnam" },

@@ -151,6 +151,10 @@ export const Proposal = z.object({
     total: z.number(),
     conditions: z.array(z.string()),
   }),
+  rework_suggestions: z
+    .array(z.string())
+    .max(4)
+    .describe("3-4 one-click changes the consultant is likely to want, specific to this draft (e.g. 'Focus the hypotheses on footwear'); under ~10 words each"),
   gaps: z
     .array(
       z.object({

@@ -119,6 +119,10 @@ Before the sections, write `executive_summary`: 4–7 lines that tell the story 
 - **Content.** Each line is a conclusion that answers its question first and carries its key number with its source. Lines that rest on Low-confidence evidence are worded as hypotheses.
 - **Reading test.** The section headlines, read in order, should say the same thing as the summary.
 
+## Rework suggestions
+
+Add 3–4 `rework_suggestions`: short, one-click changes the consultant is likely to want for this draft. Make them specific (for example "Focus the hypotheses on footwear" or "Shorten the workplan to 3 weeks"), never generic. Consultants should mostly click, not type.
+
 ## Gaps (the hand-off to the next screen)
 
 After the sections, list every gap in the draft. Each gap has four parts:

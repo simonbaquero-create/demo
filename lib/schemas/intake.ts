@@ -29,11 +29,20 @@ export const IntakeTurn = z.object({
   next_question: z
     .object({
       text: z.string().describe("One short question to the consultant, tied to what they just said"),
-      options: z.array(z.string()).max(4).describe("0-4 example answers the consultant can pick; they can always write their own"),
+      options: z
+        .array(z.string())
+        .min(2)
+        .max(4)
+        .describe("3-4 one-click answers specific to this case (use your searches); most likely first; no 'Other' (a text box is always shown)"),
+      multi_select: z.boolean().describe("true if more than one option can apply"),
     })
     .nullable()
     .describe("null when you understand the client's request well enough, or when confirming"),
   summary: z.string().describe("Short plain-language playback of your understanding, for the consultant to confirm or correct"),
+  correction_options: z
+    .array(z.string())
+    .max(3)
+    .describe("With the playback summary: up to 3 one-click corrections for the parts you're least sure of; empty otherwise"),
   confirmation: z
     .enum(["yes", "with_corrections"])
     .nullable()
@@ -66,6 +75,8 @@ export interface IntakeResponse {
   reply: string;
   next_question: IntakeTurn["next_question"];
   summary: string | null;
+  /** One-click corrections offered with the playback. */
+  correction_options: string[];
   brief: (IntakeBrief & { confirmed_by_client: "yes" | "with corrections" | "not yet" }) | null;
   questions_asked: number;
   /** Set once the brief is confirmed and saved. */

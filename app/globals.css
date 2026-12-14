@@ -249,3 +249,10 @@ input.is-edited { outline: 2px solid var(--edit-line); }
 .est-range .ed:not(.ed-num) { width: 110px; }
 .est-field, .est-grid label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
 .est-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 8px; }
+.choices { display: grid; gap: 8px; justify-items: start; }
+.choices-hint { margin: 0; font-size: 11px; color: var(--muted); }
+.chip.choice { font-size: 13px; padding: 7px 12px; border-radius: 16px; text-align: left; }
+.chip.choice:hover { border-color: var(--ink); }
+.chip.choice.is-picked { background: var(--ink); color: #fff; border-color: var(--ink); }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.suggest .chip { font-size: 11px; text-align: left; }

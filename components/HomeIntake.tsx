@@ -26,6 +26,7 @@ export function HomeIntake() {
   const router = useRouter();
   const [hello, setHello] = useState("");
   const [draft, setDraft] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [turn, setTurn] = useState<IntakeResponse | null>(null);
   const [stage, setStage] = useState<Stage>("asking");
@@ -46,6 +47,7 @@ export function HomeIntake() {
     const lookups: string[] = [];
     setItems([...withUser, { kind: "lookups", labels: [], done: false }]);
     setDraft("");
+    setPicked([]);
     setBusy(true);
     setError(null);
     const showLookups = (done: boolean) =>
@@ -155,15 +157,45 @@ export function HomeIntake() {
         )}
 
         {!busy && stage === "asking" && turn?.next_question?.options.length ? (
-          <div className="options">
-            {turn.next_question.options.map((o) => (
-              <button key={o} type="button" className="chip" onClick={() => send(o)}>{o}</button>
-            ))}
+          <div className="choices">
+            <p className="choices-hint">{turn.next_question.multi_select ? "Pick all that apply, or type your own below" : "Pick one, or type your own below"}</p>
+            <div className="options">
+              {turn.next_question.options.map((o) =>
+                turn.next_question?.multi_select ? (
+                  <button
+                    key={o}
+                    type="button"
+                    className={`chip choice ${picked.includes(o) ? "is-picked" : ""}`}
+                    aria-pressed={picked.includes(o)}
+                    onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}
+                  >
+                    {o}
+                  </button>
+                ) : (
+                  <button key={o} type="button" className="chip choice" onClick={() => send(o)}>{o}</button>
+                ),
+              )}
+            </div>
+            {turn.next_question.multi_select ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={!picked.length && !draft.trim()}
+                onClick={() => send([...picked, draft.trim()].filter(Boolean).join("; "))}
+              >
+                Send{picked.length ? ` (${picked.length})` : ""}
+              </button>
+            ) : null}
           </div>
         ) : null}
         {!busy && stage === "confirming" ? (
-          <div className="options">
-            <button type="button" className="primary" onClick={() => send("Yes, that's right.")}>Looks right</button>
+          <div className="choices">
+            <div className="options">
+              <button type="button" className="primary" onClick={() => send("Yes, that's right.")}>Looks right</button>
+              {(turn?.correction_options ?? []).map((c) => (
+                <button key={c} type="button" className="chip choice" onClick={() => send(`Correction: ${c}`)}>{c}</button>
+              ))}
+            </div>
           </div>
         ) : null}
         {busy && <p className="meta">Arches is thinking…</p>}
@@ -187,7 +219,7 @@ export function HomeIntake() {
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={stage === "confirming" ? "Correct anything that's off" : "Answer in your own words"}
+              placeholder={stage === "confirming" ? "Or type a correction" : turn?.next_question?.multi_select ? "Add something else (optional)" : "Or type your own answer"}
               disabled={busy}
             />
           </form>

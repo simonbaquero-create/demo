@@ -37,7 +37,8 @@ This screen proposes a few expert calls so the consultant can close those gaps *
    - 2–3 questions they would answer on a call.
    Use only the ref, title, company, location and tenure from the search result. Never invent or change these facts.
 6. **Call plan.** Recommend how many calls (usually equal to the number of picks, or fewer), the length (30–60 minutes) and a timing that fits before the consultant sends the proposal.
-7. **Uncovered gaps.** List any gap no profile covers well, and the profile Arches would recruit for it.
+7. **Refine suggestions.** Add 3–4 `refine_suggestions`: short, one-click refinements the consultant may want, specific to this plan (for example "Add a buyer from a beverage bottler" or "Only Ho Chi Minh City"). Consultants should mostly click, not type.
+8. **Uncovered gaps.** List any gap no profile covers well, and the profile Arches would recruit for it.
 
 ## Writing the pitch
 

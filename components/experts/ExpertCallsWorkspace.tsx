@@ -272,6 +272,20 @@ export function ExpertCallsWorkspace({
                   <span className={`save save-${save}`}>{{ saved: "Saved", unsaved: "Unsaved", saving: "Saving…", error: "Not saved" }[save]}</span>
                 </div>
                 <label className="eyebrow" htmlFor="rework-note">Not quite right?</label>
+          <div className="suggest">
+            {draft.refine_suggestions.map((sug) => (
+              <button
+                key={sug}
+                type="button"
+                className="chip"
+                disabled={running !== null}
+                onClick={() => setNote((n) => (n.includes(sug) ? n : n.trim() ? `${n.trim()}\n${sug}` : sug))}
+              >
+                + {sug}
+              </button>
+            ))}
+          </div>
+
                 <textarea
                   id="rework-note"
                   className="note-box"

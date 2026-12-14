@@ -22,6 +22,7 @@ export const sampleExpertCalls: ExpertCallsPlan = {
     mk("S1-07", "Food packaging plant managers", "Operations Director", "Snack food producer", "Long An, Vietnam", "possible", [2], "Evaluating cobots for palletising in 2025.", ["What's holding back adoption?"]),
   ],
   call_plan: { recommended_calls: 5, minutes_per_call: 45, timing: "Calls this week; findings in your proposal before you send it." },
+  refine_suggestions: ["Add a buyer from a beverage bottler", "Only people in Ho Chi Minh City", "More integrators, fewer plant managers"],
   uncovered_gaps: [],
 };
 

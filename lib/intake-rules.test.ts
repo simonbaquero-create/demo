@@ -19,8 +19,9 @@ const turn: IntakeTurn = {
   language: "en",
   project_title: "Vietnam EV two-wheeler battery market",
   reply: "You want to see who plays at each step of the chain.",
-  next_question: { text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"] },
+  next_question: { text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"], multi_select: false },
   summary: "You're looking at Vietnam's e-two-wheeler battery chain and its key players.",
+  correction_options: ["The deadline is end of Q1"],
   confirmation: null,
   brief,
 };
@@ -61,4 +62,10 @@ test("after confirmation, hands off the brief and never asks again", () => {
 
 test("intake schema is draft-07", () => {
   assert.equal(intakeJsonSchema.$schema, "http://json-schema.org/draft-07/schema#");
+});
+
+test("playback carries one-click corrections", () => {
+  const r = applyIntakeRules({ ...turn, next_question: null }, { stage: "asking", questionsAsked: 2, forceSummary: false });
+  assert.equal(r.stage, "confirming");
+  assert.deepEqual(r.correction_options, ["The deadline is end of Q1"]);
 });

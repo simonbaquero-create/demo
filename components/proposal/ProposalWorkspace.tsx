@@ -218,6 +218,20 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             hypotheses, workplan, fees and the gaps.
           </p>
           <label className="eyebrow" htmlFor="rework-note">Note for Arches (optional)</label>
+          <div className="suggest">
+            {draft.rework_suggestions.map((sug) => (
+              <button
+                key={sug}
+                type="button"
+                className="chip"
+                disabled={running !== null}
+                onClick={() => setNote((n) => (n.includes(sug) ? n : n.trim() ? `${n.trim()}\n${sug}` : sug))}
+              >
+                + {sug}
+              </button>
+            ))}
+          </div>
+
           <textarea
             id="rework-note"
             className="note-box"
