@@ -238,9 +238,13 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
                 ? `${draft.gaps.length} gap${draft.gaps.length === 1 ? "" : "s"} left. A few short expert calls can close them so you send a sharper proposal.`
                 : "No open gaps listed."}
             </p>
-            <button className="primary ghost" disabled title="Coming next: Arches proposes experts and calls for these gaps">
+            <a
+              className={`primary next-link ${draft.gaps.length && !locked && save === "saved" ? "" : "is-disabled"}`}
+              href={`/projects/${projectId}/experts`}
+              aria-disabled={!draft.gaps.length || locked || save !== "saved"}
+            >
               Close gaps with expert calls →
-            </button>
+            </a>
           </div>
           {edits.length > 0 && (
             <details className="edit-list">
@@ -260,7 +264,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
   );
 }
 
-function RunLog({ running, progress, error, onStop }: { running: string | null; progress: string[]; error: string | null; onStop: () => void }) {
+export function RunLog({ running, progress, error, onStop }: { running: string | null; progress: string[]; error: string | null; onStop: () => void }) {
   if (!running && !error) return null;
   return (
     <div className="runlog">

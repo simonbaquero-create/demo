@@ -1,21 +1,23 @@
 /**
- * Crustdata person search, search only.
- * The skill forbids enrichment (no emails, phones or contact data), so this module
- * calls nothing but POST /person/search, and strips names and profile links before
- * anything reaches the model or the screen.
+ * Crustdata person search, search only:
+ *   POST https://api.crustdata.com/person/search  (x-api-version 2025-11-01, semantic mode)
+ * No enrichment endpoint is ever called (no emails, phones or contact data). Only whitelisted
+ * fields are kept; names and profile links never reach the model or the screen. The Crustdata
+ * person id stays server-side so Arches can recruit the expert once calls are requested.
  */
 
 const ENDPOINT = "https://api.crustdata.com/person/search";
-const FIELDS = ["fit", "basic_profile", "experience.employment_details.current", "experience.employment_details.past"];
+const FIELDS = ["fit", "basic_profile", "experience.employment_details.current"];
 
 export interface ExpertProfile {
-  id: string; // opaque Crustdata id, kept server-side for recruiting; not shown
+  crustdata_id: string; // server-side only
   title: string;
+  headline: string;
   company: string;
   country: string;
+  city: string;
   current_since: string | null;
-  past_roles: { title: string; company: string; years: string }[];
-  fit: string | null;
+  fit: string | null; // strong | possible | weak (semantic mode)
 }
 
 export interface SearchResult {
@@ -24,37 +26,40 @@ export interface SearchResult {
   hidden_conflicts: number;
 }
 
-type Job = { title?: string; name?: string; start_date?: string; end_date?: string };
+type Job = { title?: string; name?: string; start_date?: string };
 type RawProfile = {
   crustdata_person_id?: string | number;
   fit?: string | null;
-  basic_profile?: { current_title?: string; location?: { country?: string } };
-  experience?: { employment_details?: { current?: Job[]; past?: Job[] } };
+  basic_profile?: {
+    current_title?: string;
+    headline?: string;
+    location?: { raw?: string; city?: string; country?: string };
+  };
+  experience?: { employment_details?: { current?: Job[] } };
 };
 
-const year = (d?: string) => (d ? d.slice(0, 4) : "");
+const CONTACT = /(https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|\+?\d[\d\s().-]{8,}\d)/gi;
+const scrub = (s = "") => s.replace(CONTACT, "").replace(/\s{2,}/g, " ").trim();
 
 export function toExpertProfile(raw: RawProfile): ExpertProfile {
   const cur = raw.experience?.employment_details?.current?.[0];
+  const loc = raw.basic_profile?.location;
   return {
-    id: String(raw.crustdata_person_id ?? ""),
-    title: cur?.title ?? raw.basic_profile?.current_title ?? "",
-    company: cur?.name ?? "",
-    country: raw.basic_profile?.location?.country ?? "",
+    crustdata_id: String(raw.crustdata_person_id ?? ""),
+    title: scrub(cur?.title ?? raw.basic_profile?.current_title),
+    headline: scrub(raw.basic_profile?.headline).slice(0, 200),
+    company: scrub(cur?.name),
+    country: loc?.country ?? "",
+    city: loc?.city ?? "",
     current_since: cur?.start_date ?? null,
-    past_roles: (raw.experience?.employment_details?.past ?? []).slice(0, 3).map((j) => ({
-      title: j.title ?? "",
-      company: j.name ?? "",
-      years: [year(j.start_date), year(j.end_date)].filter(Boolean).join("–"),
-    })),
     fit: raw.fit ?? null,
   };
 }
 
-/** Hides people who work at the client or its end client; the skill says to ask before showing them. */
+/** Hides people who work at the consultant's client; they're never proposed for calls. */
 export function hideConflicts(profiles: ExpertProfile[], excludeCompanies: string[]) {
   const ex = excludeCompanies.map((c) => c.trim().toLowerCase()).filter((c) => c.length > 2);
-  const kept = profiles.filter((p) => !ex.some((c) => p.company.toLowerCase().includes(c)));
+  const kept = profiles.filter((p) => !ex.some((c) => p.company.toLowerCase().includes(c) || p.headline.toLowerCase().includes(c)));
   return { kept, hidden: profiles.length - kept.length };
 }
 
@@ -62,13 +67,16 @@ export function crustdataConfigured() {
   return Boolean(process.env.CRUSTDATA_API_KEY);
 }
 
-export async function searchPeople(query: string, opts: { limit?: number; excludeCompanies?: string[] } = {}): Promise<SearchResult> {
+export async function searchPeople(
+  query: string,
+  opts: { limit?: number; excludeCompanies?: string[]; fetchImpl?: typeof fetch } = {},
+): Promise<SearchResult> {
   const key = process.env.CRUSTDATA_API_KEY;
   if (!key) throw new Error("CRUSTDATA_API_KEY is not set");
-  const res = await fetch(ENDPOINT, {
+  const res = await (opts.fetchImpl ?? fetch)(ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-api-version": "2025-11-01" },
-    body: JSON.stringify({ search: { query, mode: "semantic" }, fields: FIELDS, limit: Math.min(opts.limit ?? 8, 15) }),
+    body: JSON.stringify({ search: { query, mode: "semantic" }, fields: FIELDS, limit: Math.min(Math.max(opts.limit ?? 50, 1), 50) }),
   });
   if (!res.ok) throw new Error(`Crustdata search failed (${res.status})`);
   const data = (await res.json()) as { profiles?: RawProfile[]; total_count?: number };

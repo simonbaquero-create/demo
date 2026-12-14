@@ -213,3 +213,32 @@ input.is-edited { outline: 2px solid var(--edit-line); }
 .nextstep { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
 .nextstep .eyebrow { margin: 0; }
 .primary.ghost { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
+
+/* Screen 3: expert calls */
+.next-link { display: block; text-align: center; text-decoration: none; }
+.next-link.is-disabled { opacity: .5; pointer-events: none; }
+.breadcrumb a { color: inherit; }
+.xwork { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; margin-top: 8px; }
+.xheadline { font-family: Georgia, serif; font-size: 24px !important; }
+.xpitch { font-size: 14px !important; line-height: 1.6; color: var(--ink); margin-bottom: 10px; }
+.xcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.xcard { border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+.xcard.is-selected { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--expert); }
+.xcard-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.xpick { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.xpick input { margin-top: 3px; }
+.xtitle { font-weight: 700; font-size: 14px; line-height: 1.35; }
+.xfacts { margin: 0; font-size: 12px; color: var(--muted); }
+.xtags { display: flex; gap: 4px; flex-wrap: wrap; }
+.fit-strong { background: #deefe5; color: #1e6e46; }
+.fit-possible { background: #e3eef8; color: var(--public); }
+.fit-weak { background: var(--panel); color: var(--muted); }
+.xwhy { font-size: 13px !important; }
+.xcard .eyebrow { margin: 4px 0 0; }
+.xref { margin: 0; font-size: 10px; color: #9aa3ab; }
+.plan-grid { display: grid; grid-template-columns: 1fr 90px; gap: 4px 8px; align-items: center; font-size: 12px; }
+.gapref { margin-top: 16px; font-size: 12px; }
+.gapref summary { cursor: pointer; }
+.gapref ol { padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
+.requested { background: #deefe5; border-radius: 4px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+.requested p { margin: 0 0 6px; }

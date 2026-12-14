@@ -60,7 +60,7 @@ Research Desk is for **consultants** writing proposals to **their own clients**.
 
 1. **Intake (screen 1).** The consultant describes the client's request. The `client-request-intake` skill asks up to 5 questions, using quick web searches to make them sharper, and saves a brief.
 2. **Proposal (screen 2).** Arches drafts the consultant's proposal to their client and lists the gaps in it.
-3. **Expert calls (screen 3, next).** Arches proposes experts and calls to close those gaps, so the consultant can book them before sending. `lib/crustdata.ts`, a search-only expert search, is ready for this screen.
+3. **Expert calls (screen 3).** Arches proposes experts and calls to close those gaps, so the consultant can request them before sending.
 
 ## How the proposal works (screen 2)
 
@@ -83,6 +83,29 @@ The draft is written in the consultant's voice and never pitches Arches.
 - every hypothesis has an expert validation point;
 - every exhibit has a source and access date;
 - every Low or Med confidence hypothesis appears in the gaps list.
+
+## How the expert calls work (screen 3)
+
+`/projects/<id>/experts` runs the `research-desk-expert-calls` skill. It reads the proposal's numbered gaps (`get_proposal`) and plans 2–4 segments by vantage point: customer, buyer, maker, supplier, distributor or regulator.
+
+It then searches Crustdata once per segment (`crustdata_search`):
+- The request is `POST https://api.crustdata.com/person/search`, semantic mode, `fit` + `basic_profile` + current employment, limit 50.
+- It rewords and searches again when results are thin.
+- It picks the **5–10 most relevant profiles** and writes, for each one, why they matter (tied to gap numbers) and 2–3 questions for the call.
+- There is no web access in this run, only Crustdata and the proposal.
+
+Privacy and rules:
+- **Search only.** No enrichment endpoint is ever called.
+- **No contact data.** Names, links and contact details are stripped before results reach the model.
+- **No conflicts.** People at the consultant's client are hidden.
+- **Ids stay on the server.** Each profile's Crustdata id is stored server-side (`expert_calls.candidates`) and is never sent to the browser.
+- **Facts come from the search.** Titles, companies and locations shown are always taken from the search result, not the model's wording.
+- **Checks** (`lib/expert-calls-checks.ts`): 5–10 experts, every ref from this run, every gap covered or listed as uncovered.
+
+What the consultant can do:
+- Edit the pitch, the reasoning, the questions, the segments and the call plan, or remove experts.
+- **Search again with my changes**, which reruns the searches with their edits and a note.
+- **Request N calls**, which records the request (`POST …/experts/request`) for Arches' team to confirm availability. Nothing is booked automatically.
 
 ## Where things go next
 

@@ -3,9 +3,10 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CheckResult } from "../proposal-checks";
 import type { IntakeResponse } from "../schemas/intake";
+import type { ExpertCallsPlan } from "../schemas/expert-calls";
 import type { Proposal } from "../schemas/proposal";
 
-export type ProjectStatus = "intake_confirmed" | "proposal_draft";
+export type ProjectStatus = "intake_confirmed" | "proposal_draft" | "expert_calls_proposed" | "calls_requested";
 
 export interface ProposalState {
   /** The model's latest output. User edits are measured against this. */
@@ -18,6 +19,44 @@ export interface ProposalState {
   history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
 }
 
+export interface Candidate {
+  crustdata_id: string; // server-side only; used by Arches to recruit
+  segment_query: string;
+  title: string;
+  company: string;
+  location: string;
+  current_since: string | null;
+  fit: string | null;
+}
+
+export interface CallRequest {
+  at: string;
+  refs: string[];
+  minutes_per_call: number;
+  note: string;
+  status: "requested";
+}
+
+export interface ExpertCallsState {
+  model_version: ExpertCallsPlan;
+  current: ExpertCallsPlan;
+  checks: CheckResult;
+  /** Every profile the searches returned in the latest run, by ref. Never sent to the browser. */
+  candidates: Record<string, Candidate>;
+  generated_at: string;
+  edited_at: string | null;
+  history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
+  request?: CallRequest;
+}
+
+export type PublicExpertCalls = Omit<ExpertCallsState, "candidates">;
+
+/** What the browser may see: everything except the candidates' Crustdata ids. */
+export function publicExpertCalls(s: ExpertCallsState): PublicExpertCalls {
+  const { candidates: _c, ...rest } = s;
+  return rest;
+}
+
 export interface StoredProject {
   id: string;
   title: string;
@@ -27,6 +66,7 @@ export interface StoredProject {
   brief: NonNullable<IntakeResponse["brief"]>;
   intake_transcript: { role: "user" | "arches"; text: string }[];
   proposal?: ProposalState;
+  expert_calls?: ExpertCallsState;
 }
 
 export interface ProjectSummary {

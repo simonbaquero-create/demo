@@ -1,22 +1,47 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hideConflicts, toExpertProfile } from "./crustdata";
+import { hideConflicts, searchPeople, toExpertProfile } from "./crustdata";
 
-test("profiles keep role data and drop names and links", () => {
+test("profiles keep role data and drop names, links and contact details", () => {
   const p = toExpertProfile({
     crustdata_person_id: 42,
-    basic_profile: { current_title: "Plant Manager", location: { country: "Vietnam" }, ...({ name: "Jane Doe", linkedin_profile_url: "https://x" } as object) },
-    experience: { employment_details: { current: [{ title: "Plant Manager", name: "Acme Foods", start_date: "2019-03-01" }], past: [] } },
+    fit: "strong",
+    basic_profile: {
+      current_title: "Plant Manager",
+      headline: "Plant Manager | jane@acme.vn | https://acme.vn",
+      location: { country: "Vietnam", city: "Ho Chi Minh City" },
+      ...({ name: "Jane Doe", linkedin_profile_url: "https://linkedin.com/in/jane" } as object),
+    },
+    experience: { employment_details: { current: [{ title: "Plant Manager", name: "Acme Foods", start_date: "2019-03-01" }] } },
   });
-  assert.equal(p.title, "Plant Manager");
   assert.equal(p.company, "Acme Foods");
-  assert.ok(!JSON.stringify(p).includes("Jane"));
-  assert.ok(!JSON.stringify(p).includes("https"));
+  assert.equal(p.fit, "strong");
+  const s = JSON.stringify(p);
+  assert.ok(!s.includes("Jane") && !s.includes("http") && !s.includes("@"));
 });
 
 test("people at the client are hidden", () => {
-  const base = { id: "1", title: "", country: "", current_since: null, past_roles: [], fit: null };
+  const base = { crustdata_id: "1", title: "", headline: "", country: "", city: "", current_since: null, fit: null };
   const { kept, hidden } = hideConflicts([{ ...base, company: "Client Robotics GmbH" }, { ...base, company: "Other" }], ["Client Robotics"]);
   assert.equal(kept.length, 1);
   assert.equal(hidden, 1);
+});
+
+test("search sends the documented request and nothing else", async () => {
+  process.env.CRUSTDATA_API_KEY = "test-key";
+  let seen: { url: string; init: RequestInit } | null = null;
+  const fake = (async (url: string, init: RequestInit) => {
+    seen = { url, init };
+    return new Response(JSON.stringify({ profiles: [], total_count: 0 }), { status: 200 });
+  }) as unknown as typeof fetch;
+  await searchPeople("plant managers in Vietnam", { fetchImpl: fake });
+  assert.equal(seen!.url, "https://api.crustdata.com/person/search");
+  const h = seen!.init.headers as Record<string, string>;
+  assert.equal(h["x-api-version"], "2025-11-01");
+  assert.equal(h.authorization, "Bearer test-key");
+  const body = JSON.parse(String(seen!.init.body));
+  assert.deepEqual(body.search, { query: "plant managers in Vietnam", mode: "semantic" });
+  assert.equal(body.limit, 50);
+  assert.ok(body.fields.includes("fit") && body.fields.includes("basic_profile"));
+  delete process.env.CRUSTDATA_API_KEY;
 });
