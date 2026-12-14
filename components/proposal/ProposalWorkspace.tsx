@@ -1,0 +1,264 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { diffLeaves, setIn, type Path } from "@/lib/edits";
+import type { CheckResult } from "@/lib/proposal-checks";
+import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
+import type { ProposalState } from "@/lib/store/projects";
+import { readEvents } from "@/lib/stream-events";
+import { Ed } from "./fields";
+import { ProposalSections, tagClass } from "./Sections";
+
+type RunEvent = { type: "progress"; label: string } | { type: "saved"; checks: CheckResult } | { type: "error"; message: string };
+type SaveState = "saved" | "unsaved" | "saving" | "error";
+
+/**
+ * Screen 2. Arches drafts the proposal with the research-desk-proposal skill; every field is
+ * editable in place; "Rework with my edits" sends the edits (and an optional note) back to the
+ * skill as decisions, and it rebuilds whatever they affect.
+ */
+export function ProposalWorkspace({ projectId, initial }: { projectId: string; initial: ProposalState | null }) {
+  const router = useRouter();
+  const [state, setState] = useState<ProposalState | null>(initial);
+  const [draft, setDraft] = useState<Proposal | null>(initial?.current ?? null);
+  const [checks, setChecks] = useState<CheckResult | null>(initial?.checks ?? null);
+  const [save, setSave] = useState<SaveState>("saved");
+  const [running, setRunning] = useState<null | "build" | "rework">(null);
+  const [progress, setProgress] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef<Proposal | null>(draft);
+  const abort = useRef<AbortController | null>(null);
+
+  const edits = useMemo(() => (state && draft ? diffLeaves(state.model_version, draft) : []), [state, draft]);
+  const edited = useMemo(() => new Set(edits.map((e) => e.path)), [edits]);
+
+  const persist = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const body = latest.current;
+    if (!body) return true;
+    setSave("saving");
+    try {
+      const res = await fetch(`/api/projects/${projectId}/proposal`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ proposal: body }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { checks: CheckResult };
+      setChecks(data.checks);
+      if (latest.current === body) setSave("saved");
+      return true;
+    } catch {
+      setSave("error");
+      return false;
+    }
+  }, [projectId]);
+
+  const update = useCallback(
+    (path: Path, value: unknown) => {
+      setDraft((d) => {
+        if (!d) return d;
+        const next = setIn(d, path, value);
+        latest.current = next;
+        return next;
+      });
+      setSave("unsaved");
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void persist(), 900);
+    },
+    [persist],
+  );
+
+  // Flush unsaved edits if the user leaves.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (save === "unsaved" || save === "saving") e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [save]);
+
+  async function run(mode: "build" | "rework") {
+    if (mode === "rework" && !(await persist())) {
+      setError("Your edits couldn't be saved, so the rework didn't start. Try again.");
+      return;
+    }
+    setRunning(mode);
+    setProgress([]);
+    setError(null);
+    abort.current = new AbortController();
+    try {
+      const res = await fetch(`/api/projects/${projectId}/proposal`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode, instructions: mode === "rework" ? note : undefined }),
+        signal: abort.current.signal,
+      });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Request failed");
+      let finished = false;
+      for await (const ev of readEvents<RunEvent>(res)) {
+        if (ev.type === "progress") setProgress((p) => [...p, ev.label]);
+        if (ev.type === "error") {
+          finished = true;
+          setError(ev.message);
+        }
+        if (ev.type === "saved") {
+          finished = true;
+          const fresh = await fetch(`/api/projects/${projectId}/proposal`).then((r) => r.json() as Promise<{ proposal: ProposalState }>);
+          setState(fresh.proposal);
+          setDraft(fresh.proposal.current);
+          latest.current = fresh.proposal.current;
+          setChecks(fresh.proposal.checks);
+          setSave("saved");
+          setNote("");
+          router.refresh();
+        }
+      }
+      if (!finished && !abort.current?.signal.aborted) setError("The run ended before a new draft was ready. Your edits are kept; try again.");
+    } catch (err) {
+      if (!abort.current?.signal.aborted) setError((err as Error).message);
+    } finally {
+      setRunning(null);
+    }
+  }
+
+  function revert() {
+    if (!state || !window.confirm(`Discard your ${edits.length} edit${edits.length === 1 ? "" : "s"} and go back to Arches' draft?`)) return;
+    latest.current = state.model_version;
+    setDraft(state.model_version);
+    setSave("unsaved");
+    void persist();
+  }
+
+  if (!state || !draft) {
+    return (
+      <div className="pstart">
+        <p className="eyebrow">Proposal</p>
+        <p className="pstart-copy">
+          Arches drafts a 7-section proposal from the confirmed brief: market background, client situation, key questions, hypotheses,
+          approach, expert sample and a sample team and fee. Every part stays editable, and you can send your edits back for a rework.
+        </p>
+        <button className="primary" disabled={running !== null} onClick={() => void run("build")}>
+          {running ? "Building the proposal…" : "Build proposal"}
+        </button>
+        <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
+      </div>
+    );
+  }
+
+  const locked = running !== null;
+  const last = state.history.at(-1);
+
+  return (
+    <Ed.Provider value={{ draft, update, edited, locked }}>
+      <div className="pwork">
+        <nav className="poutline" aria-label="Proposal sections">
+          {SECTION_ORDER.map(([k, label]) => {
+            const n = edits.filter((e) => e.path === k || e.path.startsWith(`${k}.`)).length;
+            return (
+              <a key={k} href={`#sec-${k}`} className="poutline-item">
+                <span>{label}</span>
+                <span className="poutline-tags">
+                  {n > 0 && <span className="edit-count" title={`${n} edits`}>{n}</span>}
+                  <span className={tagClass(draft[k].tag)}>{draft[k].tag}</span>
+                </span>
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="pdoc">
+          <p className="meta">
+            Draft by Arches {new Date(state.generated_at).toLocaleString("en-US")}
+            {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · click any text, cell or tag to edit
+          </p>
+          <textarea
+            className="ed ptitle"
+            value={draft.title}
+            rows={1}
+            disabled={locked}
+            onChange={(e) => update(["title"], e.target.value.replace(/\n/g, " "))}
+          />
+          {checks && !checks.ok && (
+            <div className="checks" role="status">
+              <strong>Check before sending</strong>
+              <ul>{checks.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+            </div>
+          )}
+          <div className={locked ? "is-locked" : ""}>
+            <ProposalSections />
+          </div>
+        </div>
+
+        <aside className="prework">
+          <div className="prework-status">
+            <strong>{edits.length ? `${edits.length} edit${edits.length === 1 ? "" : "s"}` : "No edits yet"}</strong>
+            <span className={`save save-${save}`}>
+              {{ saved: "Saved", unsaved: "Unsaved", saving: "Saving…", error: "Not saved" }[save]}
+            </span>
+          </div>
+          <p className="small muted">
+            Edit anything on the page. When you rework, Arches keeps your edits as decisions and updates everything they affect: call counts,
+            hypotheses, workplan and fees.
+          </p>
+          <label className="eyebrow" htmlFor="rework-note">Note for Arches (optional)</label>
+          <textarea
+            id="rework-note"
+            className="note-box"
+            value={note}
+            disabled={locked}
+            placeholder="e.g. Drop the survey, add 4 calls with integrators in Hanoi, focus Q2 on footwear."
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <button className="primary" disabled={locked || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
+            {running === "rework" ? "Reworking…" : "Rework with my edits"}
+          </button>
+          {edits.length > 0 && !locked && (
+            <button className="link-button" onClick={revert}>
+              Discard my edits
+            </button>
+          )}
+          <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
+          {edits.length > 0 && (
+            <details className="edit-list">
+              <summary>What you changed</summary>
+              <ul>
+                {edits.slice(0, 40).map((e) => (
+                  <li key={e.path}>
+                    <code>{e.path}</code>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </aside>
+      </div>
+    </Ed.Provider>
+  );
+}
+
+function RunLog({ running, progress, error, onStop }: { running: string | null; progress: string[]; error: string | null; onStop: () => void }) {
+  if (!running && !error) return null;
+  return (
+    <div className="runlog">
+      {running && (
+        <>
+          <ul className="lookups">
+            {progress.slice(-8).map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+            <li className="pending">Working…</li>
+          </ul>
+          <button className="link-button" onClick={onStop}>
+            Stop
+          </button>
+        </>
+      )}
+      {error && <p className="note">{error}</p>}
+    </div>
+  );
+}

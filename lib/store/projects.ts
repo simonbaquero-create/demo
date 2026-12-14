@@ -1,9 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { CheckResult } from "../proposal-checks";
 import type { IntakeResponse } from "../schemas/intake";
+import type { Proposal } from "../schemas/proposal";
 
-export type ProjectStatus = "intake_confirmed";
+export type ProjectStatus = "intake_confirmed" | "proposal_draft";
+
+export interface ProposalState {
+  /** The model's latest output. User edits are measured against this. */
+  model_version: Proposal;
+  /** What the user sees and edits. Equals model_version until they edit. */
+  current: Proposal;
+  checks: CheckResult;
+  generated_at: string;
+  edited_at: string | null;
+  history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
+}
 
 export interface StoredProject {
   id: string;
@@ -13,6 +26,7 @@ export interface StoredProject {
   created_at: string;
   brief: NonNullable<IntakeResponse["brief"]>;
   intake_transcript: { role: "user" | "arches"; text: string }[];
+  proposal?: ProposalState;
 }
 
 export interface ProjectSummary {
@@ -26,6 +40,7 @@ export interface ProjectSummary {
 export interface ProjectStore {
   create(p: Omit<StoredProject, "id" | "created_at">): Promise<StoredProject>;
   get(id: string): Promise<StoredProject | null>;
+  update(id: string, patch: Partial<Omit<StoredProject, "id" | "created_at">>): Promise<StoredProject>;
   list(): Promise<ProjectSummary[]>;
 }
 
@@ -38,10 +53,16 @@ class FileProjectStore implements ProjectStore {
     return path.join(this.dir, `${id}.json`);
   }
 
-  async create(p: Omit<StoredProject, "id" | "created_at">): Promise<StoredProject> {
+  private async write(p: StoredProject) {
     await mkdir(this.dir, { recursive: true });
+    const tmp = `${this.file(p.id)}.tmp`;
+    await writeFile(tmp, JSON.stringify(p, null, 2), "utf8");
+    await rename(tmp, this.file(p.id)); // atomic replace
+  }
+
+  async create(p: Omit<StoredProject, "id" | "created_at">): Promise<StoredProject> {
     const project: StoredProject = { ...p, id: randomUUID(), created_at: new Date().toISOString() };
-    await writeFile(this.file(project.id), JSON.stringify(project, null, 2), "utf8");
+    await this.write(project);
     return project;
   }
 
@@ -51,6 +72,14 @@ class FileProjectStore implements ProjectStore {
     } catch {
       return null;
     }
+  }
+
+  async update(id: string, patch: Partial<Omit<StoredProject, "id" | "created_at">>): Promise<StoredProject> {
+    const cur = await this.get(id);
+    if (!cur) throw new Error("Project not found");
+    const next = { ...cur, ...patch };
+    await this.write(next);
+    return next;
   }
 
   async list(): Promise<ProjectSummary[]> {

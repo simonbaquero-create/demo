@@ -53,6 +53,27 @@ Chart box (components/ProposalSlide.tsx)
 - **Rationale in chat.** `ChartSpec.rationale` explains why the chart suits the slide's argument and key points; `unsupported_requests` lists anything asked for that the data can't support.
 - **Every number labelled.** Charts list their sources by kind: Arches interview, Arches expert or public source.
 
+## How the proposal works (screen 2)
+
+Once a brief is confirmed, the project page has a **Build proposal** button. It runs the `research-desk-proposal` skill (`.claude/skills/research-desk-proposal/SKILL.md`) through the Agent SDK. The skill gets:
+- web search and fetch;
+- an in-process `arches` MCP server with `get_intake_brief`;
+- `crustdata_search`, only when `CRUSTDATA_API_KEY` is set. It is search-only: no enrich endpoints are called, and names and links are stripped before results reach the model.
+
+The proposal comes back as structured output (`lib/schemas/proposal.ts`, 7 sections, each tagged Public / Arches / Public + Arches / Gap / Your team).
+
+**Everything on the page is editable.** That covers headings, so-whats, tags, table cells, chart data, lists and fees, and you can add or remove rows. Edits save automatically (`PUT /api/projects/:id/proposal`) and are highlighted against Arches' draft. The project keeps both versions: `model_version` and `current`.
+
+**Rework with my edits** sends the diff between the two, plus an optional note, back to the skill as decisions (`POST … {mode:"rework"}`). The skill keeps every edited value and rebuilds whatever depends on it: call counts, hypotheses, workplan and fees. The result becomes the new draft.
+
+`lib/proposal-checks.ts` runs the skill's final check in code after every save and every run, and shows any problems at the top of the page. It checks:
+- call counts match across sections 5, 6 and 7;
+- fees add up;
+- section 7 is marked SAMPLE;
+- every hypothesis has an expert validation point;
+- every exhibit has a source and access date;
+- the expert sample contains no contact details.
+
 ## Where things go next
 
 | Next step | Where |
