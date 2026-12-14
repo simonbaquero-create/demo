@@ -8,15 +8,15 @@ import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import type { ProposalState } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
 import { Ed } from "./fields";
-import { ProposalSections, tagClass } from "./Sections";
+import { GapsList, ProposalSections, tagClass } from "./Sections";
 
 type RunEvent = { type: "progress"; label: string } | { type: "saved"; checks: CheckResult } | { type: "error"; message: string };
 type SaveState = "saved" | "unsaved" | "saving" | "error";
 
 /**
- * Screen 2. Arches drafts the proposal with the research-desk-proposal skill; every field is
- * editable in place; "Rework with my edits" sends the edits (and an optional note) back to the
- * skill as decisions, and it rebuilds whatever they affect.
+ * Screen 2. Arches drafts the consultant's proposal to their client with the research-desk-proposal
+ * skill. Every field is editable in place; "Rework with my edits" sends the edits (and an optional
+ * note) back to the skill as decisions. The gaps list hands off to screen 3 (proposed expert calls).
  */
 export function ProposalWorkspace({ projectId, initial }: { projectId: string; initial: ProposalState | null }) {
   const router = useRouter();
@@ -137,13 +137,14 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
   if (!state || !draft) {
     return (
       <div className="pstart">
-        <p className="eyebrow">Proposal</p>
+        <p className="eyebrow">Your proposal</p>
         <p className="pstart-copy">
-          Arches drafts a 7-section proposal from the confirmed brief: market background, client situation, key questions, hypotheses,
-          approach, expert sample and a sample team and fee. Every part stays editable, and you can send your edits back for a rework.
+          Arches drafts your proposal to your client from this brief: market background, client situation, key questions, hypotheses,
+          approach and a sample team and fee. It&apos;s your document: every part stays editable, and you can send your edits back for a
+          rework. Arches also lists the gaps your client is likely to push on, so you can close them with expert calls before you send.
         </p>
         <button className="primary" disabled={running !== null} onClick={() => void run("build")}>
-          {running ? "Building the proposal…" : "Build proposal"}
+          {running ? "Drafting your proposal…" : "Draft my proposal"}
         </button>
         <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
       </div>
@@ -169,11 +170,17 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
               </a>
             );
           })}
+          <a href="#sec-gaps" className="poutline-item">
+            <span>Gaps to close</span>
+            <span className="poutline-tags">
+              <span className="stag stag-gap">{draft.gaps.length} open</span>
+            </span>
+          </a>
         </nav>
 
         <div className="pdoc">
           <p className="meta">
-            Draft by Arches {new Date(state.generated_at).toLocaleString("en-US")}
+            Your proposal to your client · drafted by Arches {new Date(state.generated_at).toLocaleString("en-US")}
             {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · click any text, cell or tag to edit
           </p>
           <textarea
@@ -191,6 +198,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
           )}
           <div className={locked ? "is-locked" : ""}>
             <ProposalSections />
+            <GapsList />
           </div>
         </div>
 
@@ -202,8 +210,8 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             </span>
           </div>
           <p className="small muted">
-            Edit anything on the page. When you rework, Arches keeps your edits as decisions and updates everything they affect: call counts,
-            hypotheses, workplan and fees.
+            Edit anything on the page. When you rework, Arches keeps your edits as decisions and updates everything they affect: questions,
+            hypotheses, workplan, fees and the gaps.
           </p>
           <label className="eyebrow" htmlFor="rework-note">Note for Arches (optional)</label>
           <textarea
@@ -211,7 +219,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             className="note-box"
             value={note}
             disabled={locked}
-            placeholder="e.g. Drop the survey, add 4 calls with integrators in Hanoi, focus Q2 on footwear."
+            placeholder="e.g. My client cares most about footwear; drop the survey; make the workplan 6 weeks."
             onChange={(e) => setNote(e.target.value)}
           />
           <button className="primary" disabled={locked || (!edits.length && !note.trim())} onClick={() => void run("rework")}>
@@ -223,6 +231,17 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             </button>
           )}
           <RunLog running={running} progress={progress} error={error} onStop={() => abort.current?.abort()} />
+          <div className="nextstep">
+            <p className="eyebrow">Next step</p>
+            <p className="small">
+              {draft.gaps.length
+                ? `${draft.gaps.length} gap${draft.gaps.length === 1 ? "" : "s"} left. A few short expert calls can close them so you send a sharper proposal.`
+                : "No open gaps listed."}
+            </p>
+            <button className="primary ghost" disabled title="Coming next: Arches proposes experts and calls for these gaps">
+              Close gaps with expert calls →
+            </button>
+          </div>
           {edits.length > 0 && (
             <details className="edit-list">
               <summary>What you changed</summary>

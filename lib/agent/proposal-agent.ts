@@ -1,5 +1,4 @@
 import { query } from "@anthropic-ai/claude-agent-sdk";
-import { crustdataConfigured } from "../crustdata";
 import { describeEdits, diffLeaves } from "../edits";
 import { Proposal, proposalJsonSchema } from "../schemas/proposal";
 import type { StoredProject } from "../store/projects";
@@ -24,7 +23,6 @@ function progressLabel(name: string, input: Record<string, unknown>): string | n
   if (name === "WebSearch") return `Searching: ${input.query ?? ""}`;
   if (name === "WebFetch") return `Reading: ${host(String(input.url ?? ""))}`;
   if (name === `mcp__${ARCHES_SERVER}__get_intake_brief`) return "Reading the intake brief";
-  if (name === `mcp__${ARCHES_SERVER}__crustdata_search`) return `Finding experts: ${input.query ?? ""}`;
   if (name === "Skill") return "Loading the proposal skill";
   return null;
 }
@@ -34,12 +32,10 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
   const lines = [
     `/${PROPOSAL_SKILL}`,
     "",
-    `You are running inside Arches Research Desk. Today is ${today}; use it as the access date for anything you look up.`,
-    "Start by calling get_intake_brief: it is the confirmed brief from the first screen. Don't re-ask it; list anything missing as Gap.",
-    "Arches primary data (EKB transcripts, past screening answers) is not connected in this app yet. Do not claim Arches data except Crustdata search results, and tag sections by the sources you actually used.",
-    crustdataConfigured()
-      ? "For section 6, use crustdata_search (search only). Results already exclude names and contact details."
-      : "Crustdata is not connected: tag section 6 as Gap, propose the expert segments, queries and planned calls, and leave profiles empty with profiles_found 0.",
+    `You are running inside Arches Research Desk. The user is a consultant drafting a proposal to their own client. Today is ${today}; use it as the access date for anything you look up.`,
+    "Start by calling get_intake_brief: it is what the consultant told us about their client's request. Don't re-ask it; list anything missing as Gap.",
+    "Arches primary data (EKB transcripts, past screening answers) is not connected in this app yet. Don't claim Arches data; tag sections by the sources you actually used.",
+    "Write the proposal in the consultant's voice to their client. Don't pitch Arches or expert calls inside it; put every open question in the gaps list, which the next screen turns into proposed expert calls.",
     "Return the whole proposal through the structured output.",
   ];
 
@@ -50,7 +46,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
       "",
       "The user edited your previous draft. Their edits are decisions:",
       "- Keep every edited value as the user wrote it. If a source contradicts an edit, keep the edit and say so in that section's note or so-what.",
-      "- Rework everything the edits affect so the proposal stays consistent: call counts across sections 5, 6 and 7; questions, hypotheses and the approach matrix; fees and totals.",
+      "- Rework everything the edits affect so the proposal stays consistent: call counts between approach and fees; questions, hypotheses and the approach matrix; fees and totals; and the gaps list.",
       "- Search again only where an edit needs new evidence. Leave unedited, unaffected content as it is.",
       "",
       `Edits (${edits.length}), as path: before → after:`,

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /**
- * The 7-section Research Desk proposal, as the research-desk-proposal skill defines it.
- * The skill holds the rules; this schema is the shape the screen renders.
+ * The consultant's proposal to their client, as the research-desk-proposal skill defines it:
+ * 6 sections plus the list of gaps that the next screen turns into proposed expert calls.
  */
 
 export const SourceTag = z.enum(["Public", "Arches", "Public + Arches", "Gap", "Your team"]);
@@ -101,29 +101,6 @@ export const Proposal = z.object({
     expert_calls_total: z.number().int(),
     to_confirm: z.array(z.string()).describe("Dates or scope the client must confirm"),
   }),
-  expert_sample: z.object({
-    ...SectionBase,
-    segments: z.array(
-      z.object({
-        name: z.string(),
-        search_query: z.string().describe("The plain-language query sent to Crustdata"),
-        q_ids: z.array(z.string()),
-        planned_calls: z.number().int(),
-        profiles_found: z.number().int().describe("Total matches Crustdata reported"),
-        profiles: z.array(
-          z.object({
-            n: z.number().int().describe("Renumbered 1, 2, 3…"),
-            title: z.string(),
-            company: z.string().describe("Company or company type"),
-            country: z.string(),
-            tenure: z.string(),
-            relevance: z.string().describe("One line tied to a Q number"),
-          }),
-        ),
-        thin_results: z.boolean().describe("True if too few profiles: needs custom recruiting"),
-      }),
-    ),
-  }),
   team_fees: z.object({
     ...SectionBase,
     team: z.array(z.object({ role: z.string(), description: z.string() })),
@@ -141,6 +118,16 @@ export const Proposal = z.object({
     total: z.number(),
     conditions: z.array(z.string()),
   }),
+  gaps: z
+    .array(
+      z.object({
+        section: z.enum(["background", "client_situation", "key_questions", "hypotheses", "approach", "team_fees"]),
+        gap: z.string().describe("What is missing or unverified, stated precisely"),
+        why_it_matters: z.string().describe("What the proposal can't say until this is closed"),
+        who_could_answer: z.string().describe("Kind of person, by role and industry; never a named person"),
+      }),
+    )
+    .describe("Every gap expert calls could close; the next screen proposes calls from this list"),
 });
 export type Proposal = z.infer<typeof Proposal>;
 
@@ -152,6 +139,5 @@ export const SECTION_ORDER = [
   ["key_questions", "3. Key questions"],
   ["hypotheses", "4. Initial hypotheses"],
   ["approach", "5. Approach & workplan"],
-  ["expert_sample", "6. Expert sample"],
-  ["team_fees", "7. Team & fees"],
+  ["team_fees", "6. Team & fees"],
 ] as const;

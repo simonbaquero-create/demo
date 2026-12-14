@@ -9,21 +9,18 @@ const CONTACT = /(https?:\/\/|www\.|linkedin\.com|@[a-z0-9-]+\.[a-z]{2,}|\+?\d[\
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, Math.abs(b) * 0.001);
 
 /**
- * The skill's "Final check", in code: call counts match across sections 5, 6 and 7,
- * fees add up, team and fees are marked SAMPLE, every hypothesis has an expert
- * validation point, every exhibit is sourced and dated, and the expert sample
- * carries no contact details.
+ * The skill's "Final check", in code: call counts match between the approach and the
+ * fees, fees add up, team and fees are marked SAMPLE, every hypothesis has an expert
+ * validation point, every exhibit is sourced and dated, and every Low/Med hypothesis
+ * appears in the gaps list handed to the expert-calls screen.
  */
 export function checkProposal(p: Proposal): CheckResult {
   const problems: string[] = [];
 
-  // Call counts: approach = expert sample = fees
-  const sampleCalls = p.expert_sample.segments.reduce((s, x) => s + x.planned_calls, 0);
+  // Call counts: approach = fees
   const feeCalls = p.team_fees.fees.filter((f) => f.kind === "expert_calls").reduce((s, f) => s + f.quantity, 0);
-  if (p.approach.expert_calls_total !== sampleCalls || sampleCalls !== feeCalls) {
-    problems.push(
-      `Expert call counts don't match: approach ${p.approach.expert_calls_total}, expert sample ${sampleCalls}, fees ${feeCalls}.`,
-    );
+  if (p.approach.expert_calls_total !== feeCalls) {
+    problems.push(`Expert call counts don't match: approach ${p.approach.expert_calls_total}, fees ${feeCalls}.`);
   }
 
   // Fees add up
@@ -34,8 +31,8 @@ export function checkProposal(p: Proposal): CheckResult {
   if (!close(sum, p.team_fees.total)) problems.push(`Fee total ${p.team_fees.total} ≠ sum of items ${sum}.`);
 
   // Team & fees must be mock and visibly marked
-  if (p.team_fees.tag !== "Your team") problems.push('Section 7 must be tagged "Your team".');
-  if (!/sample/i.test(p.team_fees.heading + p.team_fees.so_what)) problems.push("Section 7 is not visibly marked SAMPLE.");
+  if (p.team_fees.tag !== "Your team") problems.push('Team & fees must be tagged "Your team".');
+  if (!/sample/i.test(p.team_fees.heading + p.team_fees.so_what)) problems.push("Team & fees is not visibly marked SAMPLE.");
 
   // Every hypothesis has an expert validation point
   p.hypotheses.rows.forEach((h) => {
@@ -55,13 +52,16 @@ export function checkProposal(p: Proposal): CheckResult {
     }
   });
 
-  // Expert sample: no names or contact data
-  for (const seg of p.expert_sample.segments) {
-    for (const pr of seg.profiles) {
-      const text = [pr.title, pr.company, pr.country, pr.tenure, pr.relevance].join(" ");
-      if (CONTACT.test(text)) problems.push(`Expert ${seg.name} #${pr.n} contains a link or contact detail.`);
+  // Gaps: every uncertain hypothesis is handed to the expert-calls screen; no named people
+  const gapText = p.gaps.map((g) => `${g.gap} ${g.why_it_matters}`).join(" ").toLowerCase();
+  p.hypotheses.rows.forEach((h) => {
+    if (h.confidence !== "High" && !gapText.includes(h.q_id.toLowerCase())) {
+      problems.push(`Hypothesis for ${h.q_id} is ${h.confidence} confidence but isn't in the gaps list.`);
     }
-  }
+  });
+  p.gaps.forEach((g, i) => {
+    if (CONTACT.test(g.who_could_answer)) problems.push(`Gap ${i + 1}: "who could answer" contains a link or contact detail.`);
+  });
 
   // Key questions referenced by hypotheses exist
   const qIds = new Set(p.key_questions.questions.flatMap((q) => [q.id, ...q.sub_questions.map((s) => s.id)]));

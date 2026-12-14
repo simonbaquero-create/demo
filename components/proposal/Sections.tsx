@@ -128,58 +128,6 @@ function Approach() {
   );
 }
 
-function ExpertSample() {
-  const { draft, update, locked } = useEd();
-  const segs = (draft as Proposal).expert_sample.segments;
-  return (
-    <>
-      {segs.map((s, i) => {
-        const p: Path = ["expert_sample", "segments", i];
-        return (
-          <div key={i} className="segment">
-            <div className="segment-head">
-              <Text p={[...p, "name"]} className="segment-name" single placeholder="Segment" />
-              {s.thin_results && <span className="stag stag-gap">Thin: custom recruiting</span>}
-              {!locked && <RemoveBtn onClick={() => update(["expert_sample", "segments"], segs.filter((__, j) => j !== i))} label="Remove segment" />}
-            </div>
-            <div className="segment-meta">
-              <label>Search <Text p={[...p, "search_query"]} single /></label>
-              <label>Planned calls <Num p={[...p, "planned_calls"]} /></label>
-              <label>Matches <Num p={[...p, "profiles_found"]} /></label>
-            </div>
-            <RowTable
-              p={[...p, "profiles"]}
-              cols={[
-                { key: "n", label: "#", kind: "num", width: "56px" },
-                { key: "title", label: "Title", kind: "text" },
-                { key: "company", label: "Company", kind: "text" },
-                { key: "country", label: "Country", kind: "text", width: "100px" },
-                { key: "tenure", label: "Tenure", kind: "text", width: "100px" },
-                { key: "relevance", label: "Relevance", kind: "text" },
-              ]}
-              blank={{ n: s.profiles.length + 1, title: "", company: "", country: "", tenure: "", relevance: "" }}
-              addLabel="Add profile"
-            />
-          </div>
-        );
-      })}
-      {!locked && (
-        <button
-          className="add-btn"
-          onClick={() =>
-            update(["expert_sample", "segments"], [
-              ...segs,
-              { name: "", search_query: "", q_ids: [], planned_calls: 0, profiles_found: 0, profiles: [], thin_results: false },
-            ])
-          }
-        >
-          + Add segment
-        </button>
-      )}
-    </>
-  );
-}
-
 function TeamFees() {
   const { draft, update } = useEd();
   const tf = (draft as Proposal).team_fees;
@@ -197,7 +145,7 @@ function TeamFees() {
   };
   return (
     <>
-      <p className="sample-banner">SAMPLE · placeholder team and fees, replace before sending</p>
+      <p className="sample-banner">SAMPLE · placeholder team and fees: replace with your own before sending</p>
       <p className="eyebrow">Team</p>
       <RowTable
         p={["team_fees", "team"]}
@@ -265,9 +213,39 @@ const BODIES: Record<Key, () => React.ReactNode> = {
     />
   ),
   approach: Approach,
-  expert_sample: ExpertSample,
   team_fees: TeamFees,
 };
+
+/** Every open question in the draft. The next screen proposes expert calls to close these. */
+export function GapsList() {
+  const { draft } = useEd();
+  const n = (draft as Proposal).gaps.length;
+  return (
+    <section id="sec-gaps" className="psec gaps">
+      <header className="psec-head">
+        <div className="psec-top">
+          <span className="psec-num">Gaps to close before you send</span>
+          <span className="stag stag-gap">{n} open</span>
+        </div>
+        <p className="gaps-copy">
+          What public sources couldn't answer and which hypotheses are still unproven. These are the points your client is most likely to
+          push on. Edit, add or remove gaps; the next step proposes expert calls to close them.
+        </p>
+      </header>
+      <RowTable
+        p={["gaps"]}
+        cols={[
+          { key: "section", label: "Section", kind: "select", options: ["background", "client_situation", "key_questions", "hypotheses", "approach", "team_fees"], width: "130px" },
+          { key: "gap", label: "What's missing", kind: "text" },
+          { key: "why_it_matters", label: "Why it matters", kind: "text" },
+          { key: "who_could_answer", label: "Who would know", kind: "text" },
+        ]}
+        blank={{ section: "background", gap: "", why_it_matters: "", who_could_answer: "" }}
+        addLabel="Add gap"
+      />
+    </section>
+  );
+}
 
 export function ProposalSections() {
   const { draft } = useEd();

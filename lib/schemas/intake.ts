@@ -23,21 +23,21 @@ export const IntakeBrief = z.object({
 export type IntakeBrief = z.infer<typeof IntakeBrief>;
 
 export const IntakeTurn = z.object({
-  language: z.string().describe("Language of the client's first message, e.g. 'en', 'ja', 'es'"),
+  language: z.string().describe("Language of the consultant's first message, e.g. 'en', 'ja', 'es'"),
   project_title: z.string().describe("Short project name in the client's language"),
-  reply: z.string().describe("One or two sentences in the client's language reacting to what they just said"),
+  reply: z.string().describe("One or two sentences in the consultant's language reacting to what they just said"),
   next_question: z
     .object({
-      text: z.string().describe("One short question tied to what the client just said"),
-      options: z.array(z.string()).max(4).describe("0-4 example answers the client can pick; they can always write their own"),
+      text: z.string().describe("One short question to the consultant, tied to what they just said"),
+      options: z.array(z.string()).max(4).describe("0-4 example answers the consultant can pick; they can always write their own"),
     })
     .nullable()
-    .describe("null when you understand the client well enough, or when confirming"),
-  summary: z.string().describe("Short plain-language playback of your understanding, for the client to confirm or correct"),
+    .describe("null when you understand the client's request well enough, or when confirming"),
+  summary: z.string().describe("Short plain-language playback of your understanding, for the consultant to confirm or correct"),
   confirmation: z
     .enum(["yes", "with_corrections"])
     .nullable()
-    .describe("Only when replying to the confirmation step: did the client confirm as-is or correct something"),
+    .describe("Only when replying to the confirmation step: did the consultant confirm as-is or correct something"),
   brief: IntakeBrief.describe("The intake brief as it stands now; use 'Unconfirmed' for anything not said"),
 });
 export type IntakeTurn = z.infer<typeof IntakeTurn>;

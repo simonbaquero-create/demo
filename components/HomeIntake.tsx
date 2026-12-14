@@ -18,7 +18,7 @@ function greeting() {
 }
 
 /**
- * Home screen: the client proposes a project in their own words, then the
+ * Home screen: a consultant describes their client's request, then the
  * client-request-intake skill asks up to 5 follow-ups (searching the web to make
  * them precise), plays back a summary to confirm, and the brief is saved as a project.
  */
@@ -86,7 +86,7 @@ export function HomeIntake() {
       if (t.stage === "done") router.refresh(); // new project appears in the sidebar
     } catch (err) {
       setError((err as Error).message);
-      setItems(before); // let the client retry the same message
+      setItems(before); // let the consultant retry the same message
       setDraft(text);
     } finally {
       setBusy(false);
@@ -97,24 +97,24 @@ export function HomeIntake() {
     return (
       <div className="home">
         <p className="eyebrow">{hello}</p>
-        <h1 className="home-title">What would you like to research?</h1>
+        <h1 className="home-title">What is your client asking for?</h1>
         <p className="home-sub">
-          Describe your project in your own words, even in one sentence. Arches will ask a few questions to understand what you need,
-          then confirm a brief with you.
+          Tell us what your client needs, even in one sentence. Arches asks a few questions, drafts your proposal, then shows which
+          expert calls would close its gaps before you send it.
         </p>
         <form className="home-box" onSubmit={(e) => { e.preventDefault(); send(draft.trim()); }}>
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={3}
-            placeholder="What do you need to find out, and for which market?"
-            aria-label="Your research request"
+            placeholder="Describe your client's request: what they need to decide, and for which market. Arches drafts your proposal from it."
+            aria-label="Your client's request"
             autoFocus
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(draft.trim()); }}
           />
           <div className="home-actions">
-            <span className="tag tag-public_source">Desk research</span>
-            <span className="tag tag-needs_expert_validation">Expert interviews</span>
+            <span className="tag tag-public_source">Proposal draft</span>
+            <span className="tag tag-needs_expert_validation">Expert calls to close gaps</span>
             <span className="spacer" />
             <button type="submit" className="primary" disabled={busy || draft.trim().length < 5}>
               {busy ? "Reading…" : "Start"}
@@ -129,8 +129,8 @@ export function HomeIntake() {
   return (
     <div className="intake">
       <header className="intake-header">
-        <p className="breadcrumb">New research</p>
-        <h1>{turn?.project_title ?? "Understanding your request"}</h1>
+        <p className="breadcrumb">New proposal</p>
+        <h1>{turn?.project_title ?? "Understanding your client's request"}</h1>
         <p className="meta">
           {busy ? "Arches is working" : stage === "confirming" ? "Confirming the brief" : stage === "done" ? "Brief confirmed" : `Question ${Math.max(asked, 1)} of up to ${MAX_QUESTIONS}`}
         </p>
@@ -174,8 +174,8 @@ export function HomeIntake() {
             <p className="eyebrow">Intake brief · confirmed</p>
             <IntakeBriefView brief={turn.brief} />
             <div className="ready">
-              <p>Brief saved. The team will follow up with next steps.</p>
-              {turn.project_id ? <Link href={`/projects/${turn.project_id}`} className="primary">Open project</Link> : null}
+              <p>Brief saved. Next, Arches drafts your proposal to your client.</p>
+              {turn.project_id ? <Link href={`/projects/${turn.project_id}`} className="primary">Draft my proposal</Link> : null}
             </div>
           </section>
         ) : null}

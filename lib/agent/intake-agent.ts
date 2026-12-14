@@ -11,12 +11,12 @@ export type IntakeEvent =
 
 function stageNote(req: IntakeRequest): string {
   if (req.stage === "confirming") {
-    return "Step 4 (Confirm) is under way: the client's last message answers your playback. Apply any corrections without asking new questions or searching, set confirmation, and set next_question to null. Fill the brief.";
+    return "Step 4 (Confirm) is under way: the consultant's last message answers your playback. Apply any corrections without asking new questions or searching, set confirmation, and set next_question to null. Fill the brief.";
   }
   if (req.forceSummary) {
-    return "The client asked to wrap up now. Do not search or ask a question: set next_question to null and write the playback summary.";
+    return "The consultant asked to wrap up now. Do not search or ask a question: set next_question to null and write the playback summary.";
   }
-  return `Questions asked so far: ${req.questionsAsked} of ${MAX_QUESTIONS}. If you understand the client well enough, set next_question to null and write the playback summary.`;
+  return `Questions asked so far: ${req.questionsAsked} of ${MAX_QUESTIONS}. If you understand the client's request well enough, set next_question to null and write the playback summary.`;
 }
 
 function transcript(messages: IntakeRequest["messages"]) {

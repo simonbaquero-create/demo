@@ -24,9 +24,12 @@ test("flags fee arithmetic and missing SAMPLE mark", () => {
   assert.match(out, /not visibly marked SAMPLE/);
 });
 
-test("flags links or contact details in the expert sample", () => {
-  const p = setIn(sampleProposal, ["expert_sample", "segments", 0, "profiles"], [
-    { n: 1, title: "Director", company: "linkedin.com/in/someone", country: "VN", tenure: "5y", relevance: "Q1" },
-  ]);
+test("flags uncertain hypotheses missing from the gaps list", () => {
+  const p = setIn(sampleProposal, ["gaps"], [sampleProposal.gaps[0]]);
+  assert.match(checkProposal(p).problems.join(), /Q1 is Med confidence but isn't in the gaps list/);
+});
+
+test("flags links in who-could-answer", () => {
+  const p = setIn(sampleProposal, ["gaps", 0, "who_could_answer"], "linkedin.com/in/someone");
   assert.match(checkProposal(p).problems.join(), /link or contact/);
 });

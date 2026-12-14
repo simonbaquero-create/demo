@@ -1,8 +1,9 @@
 # Arches Research Desk
 
-Next.js + Claude Agent SDK. Two screens are live:
+Next.js + Claude Agent SDK. A tool for consultants writing proposals to their clients, with Arches (an expert network) drafting and pointing out where expert calls would help. Live so far:
 
-- **Home and intake (Figma 01 → 01a)**, at `/`: the client proposes a project in their own words. The `client-request-intake` skill asks up to 5 follow-up questions (using quick web searches to make them precise), plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
+- **Home and intake (Figma 01 → 01a)**, at `/`: the consultant describes their client's request. The `client-request-intake` skill asks up to 5 follow-up questions (using quick web searches to make them precise), plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
+- **Proposal (screen 2)**, at `/projects/<id>`: Arches drafts the consultant's proposal and its gaps; everything is editable and can be reworked.
 - **Editable chart box (Figma 02a)**, at `/projects/vietnam-e2w/proposal`: the consultant writes what chart they want, the agent rebuilds it from the project's own labelled data, and the chat explains why that chart fits the slide.
 
 ## Run it
@@ -53,26 +54,35 @@ Chart box (components/ProposalSlide.tsx)
 - **Rationale in chat.** `ChartSpec.rationale` explains why the chart suits the slide's argument and key points; `unsupported_requests` lists anything asked for that the data can't support.
 - **Every number labelled.** Charts list their sources by kind: Arches interview, Arches expert or public source.
 
+## The workflow
+
+Research Desk is for **consultants** writing proposals to **their own clients**. Arches is an expert network, so the tool drafts the consultant's proposal and then shows where expert calls would make it sharper.
+
+1. **Intake (screen 1).** The consultant describes the client's request. The `client-request-intake` skill asks up to 5 questions, using quick web searches to make them sharper, and saves a brief.
+2. **Proposal (screen 2).** Arches drafts the consultant's proposal to their client and lists the gaps in it.
+3. **Expert calls (screen 3, next).** Arches proposes experts and calls to close those gaps, so the consultant can book them before sending. `lib/crustdata.ts`, a search-only expert search, is ready for this screen.
+
 ## How the proposal works (screen 2)
 
-Once a brief is confirmed, the project page has a **Build proposal** button. It runs the `research-desk-proposal` skill (`.claude/skills/research-desk-proposal/SKILL.md`) through the Agent SDK. The skill gets:
-- web search and fetch;
-- an in-process `arches` MCP server with `get_intake_brief`;
-- `crustdata_search`, only when `CRUSTDATA_API_KEY` is set. It is search-only: no enrich endpoints are called, and names and links are stripped before results reach the model.
+**Draft my proposal** runs the `research-desk-proposal` skill (`.claude/skills/research-desk-proposal/SKILL.md`) through the Agent SDK. The skill has web search and fetch, plus an in-process `arches` MCP server with `get_intake_brief`.
 
-The proposal comes back as structured output (`lib/schemas/proposal.ts`, 7 sections, each tagged Public / Arches / Public + Arches / Gap / Your team).
+The skill returns structured output (`lib/schemas/proposal.ts`):
+- **6 sections:** background & market, client situation, key questions, initial hypotheses, approach & workplan, team & fees (SAMPLE). Each is tagged Public / Arches / Public + Arches / Gap / Your team.
+- **A gaps list.** Each gap has what's missing, why it matters and who would know (a role, never a name). This list is the hand-off to screen 3.
 
-**Everything on the page is editable.** That covers headings, so-whats, tags, table cells, chart data, lists and fees, and you can add or remove rows. Edits save automatically (`PUT /api/projects/:id/proposal`) and are highlighted against Arches' draft. The project keeps both versions: `model_version` and `current`.
+The draft is written in the consultant's voice and never pitches Arches.
 
-**Rework with my edits** sends the diff between the two, plus an optional note, back to the skill as decisions (`POST … {mode:"rework"}`). The skill keeps every edited value and rebuilds whatever depends on it: call counts, hypotheses, workplan and fees. The result becomes the new draft.
+**Everything on the page is editable:** headings, so-whats, tags, table cells, chart data, lists, fees and the gaps. You can also add or remove rows.
+- Edits save automatically (`PUT /api/projects/:id/proposal`) and are highlighted against Arches' draft. The project keeps both versions: `model_version` and `current`.
+- **Rework with my edits** sends the diff, plus an optional note, back to the skill as decisions (`POST … {mode:"rework"}`). The skill keeps every edited value and rebuilds whatever depends on it.
 
-`lib/proposal-checks.ts` runs the skill's final check in code after every save and every run, and shows any problems at the top of the page. It checks:
-- call counts match across sections 5, 6 and 7;
+`lib/proposal-checks.ts` runs the skill's final check after every save and every run. It checks that:
+- call counts match between the approach and the fees;
 - fees add up;
-- section 7 is marked SAMPLE;
+- team & fees is marked SAMPLE;
 - every hypothesis has an expert validation point;
 - every exhibit has a source and access date;
-- the expert sample contains no contact details.
+- every Low or Med confidence hypothesis appears in the gaps list.
 
 ## Where things go next
 

@@ -3,7 +3,12 @@ import { projectStore } from "@/lib/store/projects";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-const STATUS: Record<string, string> = { intake_confirmed: "Brief confirmed" };
+const STATUS: Record<string, string> = {
+  intake_confirmed: "Brief confirmed",
+  proposal_draft: "Proposal draft",
+  expert_calls_proposed: "Expert calls proposed",
+  calls_requested: "Calls requested",
+};
 
 /** Top bar and project sidebar shared by every screen. The sidebar lists saved projects. */
 export async function AppShell({ children, activeId }: { children: React.ReactNode; activeId?: string }) {
@@ -16,7 +21,7 @@ export async function AppShell({ children, activeId }: { children: React.ReactNo
       </header>
       <div className="shell">
         <nav className="sidebar">
-          <Link href="/" className="new-research">+ New research</Link>
+          <Link href="/" className="new-research">+ New proposal</Link>
           <p className="meta">Projects</p>
           {projects.length === 0 ? <p className="meta empty">No projects yet</p> : null}
           {projects.map((p) => (

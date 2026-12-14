@@ -24,11 +24,13 @@ export const sampleProposal: Proposal = {
   approach: { tag: "Gap", heading: "Four weeks, desk then experts", so_what: "Desk research frames the market; 6 expert calls test the hypotheses.",
     matrix: [{ q_id: "Q1", desk: true, expert_calls: true, survey: false, site_visits: false }], phases: ["Desk", "Expert calls", "Synthesis"],
     schedule: [{ week: "Week 1", activities: "Desk research", milestone: "Kickoff" }], expert_calls_total: 6, to_confirm: ["Start date"] },
-  expert_sample: { tag: "Gap", heading: "Who we would speak to", so_what: "Integrators and plant managers cover all three questions.",
-    segments: [{ name: "System integrators", search_query: "robot integrator Vietnam", q_ids: ["Q1"], planned_calls: 6, profiles_found: 0, profiles: [], thin_results: false }] },
   team_fees: { tag: "Your team", heading: "Team & fees (SAMPLE)", so_what: "SAMPLE: placeholder team and fees.",
     team: [{ role: "Project lead", description: "Owns the storyline" }], currency: "USD",
     fees: [{ item: "Expert calls", kind: "expert_calls", description: "60-min calls", quantity: 6, unit_price: 800, amount: 4800 },
       { item: "Desk research", kind: "other", description: "Market model", quantity: 1, unit_price: 6000, amount: 6000 }],
     total: 10800, conditions: ["Valid 30 days"] },
+  gaps: [
+    { section: "background", gap: "Share of cobots within robot installations", why_it_matters: "Market size can't be stated for cobots alone", who_could_answer: "Sales manager at a cobot integrator in Vietnam" },
+    { section: "hypotheses", gap: "Q1: whether food & packaging really leads cobot orders", why_it_matters: "The recommended entry segment rests on it", who_could_answer: "Plant manager at a food packaging company in southern Vietnam" },
+  ],
 };

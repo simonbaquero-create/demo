@@ -208,3 +208,8 @@ input.is-edited { outline: 2px solid var(--edit-line); }
 .is-locked { opacity: .65; pointer-events: none; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
+.gaps-copy { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 6px 0 4px; }
+.psec.gaps { border-top: 2px solid var(--warn-ink); }
+.nextstep { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
+.nextstep .eyebrow { margin: 0; }
+.primary.ghost { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
