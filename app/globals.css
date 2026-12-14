@@ -242,3 +242,10 @@ input.is-edited { outline: 2px solid var(--edit-line); }
 .gapref ol { padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
 .requested { background: #deefe5; border-radius: 4px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
 .requested p { margin: 0 0 6px; }
+.psec.summary { border-top: 2px solid var(--ink); }
+.estimate { border: 1px solid var(--line); background: #fff; padding: 12px 14px; margin: 8px 0 12px; }
+.est-range { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 6px 0; }
+.est-range .ed-num { width: 90px; min-width: 0; }
+.est-range .ed:not(.ed-num) { width: 110px; }
+.est-field, .est-grid label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+.est-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 8px; }

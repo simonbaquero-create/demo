@@ -34,9 +34,36 @@ export function checkProposal(p: Proposal): CheckResult {
   if (p.team_fees.tag !== "Your team") problems.push('Team & fees must be tagged "Your team".');
   if (!/sample/i.test(p.team_fees.heading + p.team_fees.so_what)) problems.push("Team & fees is not visibly marked SAMPLE.");
 
-  // Every hypothesis has an expert validation point
+  // Hypotheses: expert validation point, evidence score drives confidence, limits stated
+  const fromScore = (n: number) => (n >= 4 ? "High" : n === 3 ? "Med" : "Low");
   p.hypotheses.rows.forEach((h) => {
     if (!h.expert_validation.trim()) problems.push(`Hypothesis for ${h.q_id} has no expert validation point.`);
+    if (!h.cannot_say.trim()) problems.push(`Hypothesis for ${h.q_id}: "what we can't say yet" is empty.`);
+    else if (fromScore(h.evidence_score) !== h.confidence && h.cannot_say.length < 15)
+      problems.push(`Hypothesis for ${h.q_id}: confidence ${h.confidence} doesn't match evidence score ${h.evidence_score} (${fromScore(h.evidence_score)}); explain why.`);
+  });
+
+  // Issue tree: every sub-question says what would answer it
+  p.key_questions.questions.forEach((q) =>
+    q.sub_questions.forEach((sq) => {
+      if (!sq.answer_criterion.trim()) problems.push(`${sq.id} has no "what would answer it".`);
+    }),
+  );
+
+  // Storyline
+  const lines = p.executive_summary.filter((l) => l.trim()).length;
+  if (lines < 4 || lines > 7) problems.push(`The executive summary should have 4–7 lines; it has ${lines}.`);
+
+  // Estimates: triangulation rules
+  p.background.estimates.forEach((e) => {
+    const built = e.approaches.filter((a) => a.buildable && a.low != null && a.high != null);
+    if (e.approaches.length < 2) problems.push(`Estimate "${e.metric}" needs at least two approaches (or a "can't build" row).`);
+    if (!(e.low <= e.mid && e.mid <= e.high)) problems.push(`Estimate "${e.metric}": range must be low ≤ mid ≤ high.`);
+    const mids = built.map((a) => ((a.low as number) + (a.high as number)) / 2).filter((m) => m > 0);
+    if (mids.length >= 2 && Math.max(...mids) / Math.min(...mids) > 1.5 && !e.divergence_note.trim())
+      problems.push(`Estimate "${e.metric}": approaches diverge by more than 1.5× with no explanation.`);
+    if (e.independence === "low" && e.confidence === "High") problems.push(`Estimate "${e.metric}": approaches aren't independent, so confidence can't be High.`);
+    if (!e.cannot_say.trim()) problems.push(`Estimate "${e.metric}": "what we can't say yet" is empty.`);
   });
 
   // Exhibits sourced, dated and well-formed

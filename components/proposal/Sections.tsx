@@ -45,10 +45,74 @@ function Background() {
           + Add exhibit
         </button>
       )}
+      <p className="eyebrow">Estimates (triangulated)</p>
+      <Estimates />
       <div className="confirm-box">
         <p className="eyebrow">To confirm with experts</p>
         <TextList p={["background", "to_confirm_with_experts"]} />
       </div>
+    </>
+  );
+}
+
+const blankEstimate = {
+  metric: "", definition: "", unit: "", low: 0, mid: 0, high: 0, independence: "high", divergence_note: "",
+  most_sensitive_input: "", confidence: "Low", cannot_say: "",
+  approaches: [
+    { name: "top-down", method: "", inputs: "", buildable: true, low: null, high: null },
+    { name: "bottom-up", method: "", inputs: "", buildable: true, low: null, high: null },
+  ],
+};
+
+/** Market-size estimates by triangulation: definition, approaches, adopted range, limits. */
+function Estimates() {
+  const { draft, update, locked } = useEd();
+  const list = (draft as Proposal).background.estimates;
+  return (
+    <>
+      {list.map((e, i) => {
+        const p: Path = ["background", "estimates", i];
+        return (
+          <div key={i} className="estimate">
+            <div className="exhibit-head">
+              <Text p={[...p, "metric"]} className="exhibit-title" single placeholder="Metric" />
+              <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
+              {!locked && <RemoveBtn onClick={() => update(["background", "estimates"], list.filter((_, j) => j !== i))} label="Remove estimate" />}
+            </div>
+            <div className="est-range">
+              <span>Adopted range</span>
+              <Num p={[...p, "low"]} /> <span>–</span> <Num p={[...p, "high"]} />
+              <span>mid</span> <Num p={[...p, "mid"]} />
+              <Text p={[...p, "unit"]} single placeholder="unit" />
+            </div>
+            <label className="est-field">Definition <Text p={[...p, "definition"]} placeholder="Basis, year, scope, in / out" /></label>
+            <RowTable
+              p={[...p, "approaches"]}
+              cols={[
+                { key: "name", label: "Approach", kind: "text", width: "110px" },
+                { key: "method", label: "Calculation", kind: "text" },
+                { key: "inputs", label: "Inputs and sources", kind: "text" },
+                { key: "buildable", label: "Built", kind: "bool", width: "56px" },
+                { key: "low", label: "Low", kind: "num", width: "90px" },
+                { key: "high", label: "High", kind: "num", width: "90px" },
+              ]}
+              blank={{ name: "", method: "", inputs: "", buildable: true, low: null, high: null }}
+              addLabel="Add approach"
+            />
+            <div className="est-grid">
+              <label>Independence <Select p={[...p, "independence"]} options={["high", "low"]} /></label>
+              <label>Most sensitive input <Text p={[...p, "most_sensitive_input"]} single /></label>
+              <label>Why approaches differ <Text p={[...p, "divergence_note"]} placeholder="Required if they diverge by more than 1.5×" /></label>
+              <label>What we can&apos;t say yet <Text p={[...p, "cannot_say"]} /></label>
+            </div>
+          </div>
+        );
+      })}
+      {!locked && (
+        <button className="add-btn" onClick={() => update(["background", "estimates"], [...list, structuredClone(blankEstimate)])}>
+          + Add estimate
+        </button>
+      )}
     </>
   );
 }
@@ -68,11 +132,13 @@ function KeyQuestions() {
           <RowTable
             p={["key_questions", "questions", i, "sub_questions"]}
             cols={[
-              { key: "id", label: "ID", kind: "text", width: "70px" },
+              { key: "id", label: "ID", kind: "text", width: "64px" },
               { key: "text", label: "Sub-question", kind: "text" },
-              { key: "main_source", label: "Main source", kind: "select", options: ["desk", "expert interview", "both"], width: "150px" },
+              { key: "issue_type", label: "Type", kind: "select", options: ["numbers", "regulation", "judgement"], width: "110px" },
+              { key: "answer_criterion", label: "What would answer it", kind: "text" },
+              { key: "main_source", label: "Main source", kind: "select", options: ["desk", "expert interview", "both"], width: "130px" },
             ]}
-            blank={{ id: `Q${i + 1}.${qs[i].sub_questions.length + 1}`, text: "", main_source: "desk" }}
+            blank={{ id: `Q${i + 1}.${qs[i].sub_questions.length + 1}`, text: "", issue_type: "numbers", answer_criterion: "", main_source: "desk" }}
             addLabel="Add sub-question"
           />
         </div>
@@ -204,11 +270,13 @@ const BODIES: Record<Key, () => React.ReactNode> = {
         { key: "q_id", label: "Q", kind: "text", width: "64px" },
         { key: "hypothesis", label: "Hypothesis", kind: "text" },
         { key: "evidence", label: "Evidence so far", kind: "text" },
-        { key: "evidence_source", label: "Source", kind: "text", width: "130px" },
-        { key: "confidence", label: "Confidence", kind: "select", options: ["High", "Med", "Low"], width: "100px" },
+        { key: "evidence_source", label: "Source", kind: "text", width: "110px" },
+        { key: "evidence_score", label: "Score /5", kind: "num", width: "76px" },
+        { key: "confidence", label: "Confidence", kind: "select", options: ["High", "Med", "Low"], width: "96px" },
+        { key: "cannot_say", label: "What we can't say yet", kind: "text" },
         { key: "expert_validation", label: "Expert must validate", kind: "text" },
       ]}
-      blank={{ q_id: "", hypothesis: "", evidence: "", evidence_source: "", confidence: "Low", expert_validation: "" }}
+      blank={{ q_id: "", hypothesis: "", evidence: "", evidence_source: "", evidence_score: 0, confidence: "Low", cannot_say: "", expert_validation: "" }}
       addLabel="Add hypothesis"
     />
   ),
@@ -243,6 +311,19 @@ export function GapsList() {
         blank={{ section: "background", gap: "", why_it_matters: "", who_could_answer: "" }}
         addLabel="Add gap"
       />
+    </section>
+  );
+}
+
+/** The storyline: 4-7 lines that read as the executive summary. */
+export function ExecutiveSummary() {
+  return (
+    <section id="sec-summary" className="psec summary">
+      <div className="psec-top">
+        <span className="psec-num">Executive summary</span>
+      </div>
+      <p className="gaps-copy">The story in order: question, answer, evidence, implication. The section headlines below should read the same way.</p>
+      <TextList p={["executive_summary"]} addLabel="Add line" />
     </section>
   );
 }

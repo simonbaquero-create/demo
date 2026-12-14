@@ -8,7 +8,7 @@ import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import type { ProposalState } from "@/lib/store/projects";
 import { readEvents } from "@/lib/stream-events";
 import { Ed } from "./fields";
-import { GapsList, ProposalSections, tagClass } from "./Sections";
+import { ExecutiveSummary, GapsList, ProposalSections, tagClass } from "./Sections";
 
 type RunEvent = { type: "progress"; label: string } | { type: "saved"; checks: CheckResult } | { type: "error"; message: string };
 type SaveState = "saved" | "unsaved" | "saving" | "error";
@@ -158,6 +158,9 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
     <Ed.Provider value={{ draft, update, edited, locked }}>
       <div className="pwork">
         <nav className="poutline" aria-label="Proposal sections">
+          <a href="#sec-summary" className="poutline-item">
+            <span>Executive summary</span>
+          </a>
           {SECTION_ORDER.map(([k, label]) => {
             const n = edits.filter((e) => e.path === k || e.path.startsWith(`${k}.`)).length;
             return (
@@ -197,6 +200,7 @@ export function ProposalWorkspace({ projectId, initial }: { projectId: string; i
             </div>
           )}
           <div className={locked ? "is-locked" : ""}>
+            <ExecutiveSummary />
             <ProposalSections />
             <GapsList />
           </div>

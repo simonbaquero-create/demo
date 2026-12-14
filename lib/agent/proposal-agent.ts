@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { describeEdits, diffLeaves } from "../edits";
 import { Proposal, proposalJsonSchema } from "../schemas/proposal";
@@ -10,6 +12,15 @@ export type ProposalEvent =
   | { type: "progress"; label: string }
   | { type: "proposal"; proposal: Proposal }
   | { type: "error"; message: string };
+
+/** The skill's synthesis-methods reference. The agent has no file tools, so it travels in the prompt. */
+function synthesisMethods(): string {
+  try {
+    return readFileSync(path.join(process.cwd(), ".claude/skills", PROPOSAL_SKILL, "references/synthesis-methods.md"), "utf8");
+  } catch {
+    return "";
+  }
+}
 
 function host(url: string) {
   try {
@@ -38,6 +49,8 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     "Write the proposal in the consultant's voice to their client. Don't pitch Arches or expert calls inside it; put every open question in the gaps list, which the next screen turns into proposed expert calls.",
     "Return the whole proposal through the structured output.",
   ];
+  const methods = synthesisMethods();
+  if (methods) lines.push("", "references/synthesis-methods.md (apply it to the issue tree, evidence scores, estimates, conclusions and executive summary):", methods);
 
   if (mode === "rework" && project.proposal) {
     const { model_version, current } = project.proposal;

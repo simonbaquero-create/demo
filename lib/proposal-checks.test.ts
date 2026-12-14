@@ -33,3 +33,17 @@ test("flags links in who-could-answer", () => {
   const p = setIn(sampleProposal, ["gaps", 0, "who_could_answer"], "linkedin.com/in/someone");
   assert.match(checkProposal(p).problems.join(), /link or contact/);
 });
+
+test("synthesis rules: score vs confidence, triangulation, storyline", () => {
+  let p = setIn(sampleProposal, ["hypotheses", "rows", 0, "evidence_score"], 1);
+  p = setIn(p, ["hypotheses", "rows", 0, "cannot_say"], "");
+  p = setIn(p, ["background", "estimates", 0, "approaches", 1], { name: "ratio", method: "x", inputs: "y", buildable: true, low: 1500, high: 2000 });
+  p = setIn(p, ["background", "estimates", 0, "independence"], "low");
+  p = setIn(p, ["background", "estimates", 0, "confidence"], "High");
+  p = setIn(p, ["executive_summary"], ["One line"]);
+  const out = checkProposal(p).problems.join("\n");
+  assert.match(out, /what we can't say yet" is empty/);
+  assert.match(out, /diverge by more than 1\.5×/);
+  assert.match(out, /aren't independent/);
+  assert.match(out, /4–7 lines/);
+});

@@ -31,13 +31,42 @@ export const Exhibit = z.object({
 });
 export type Exhibit = z.infer<typeof Exhibit>;
 
+export const Estimate = z.object({
+  metric: z.string().describe("e.g. 'Cobot installations, Vietnam'"),
+  definition: z.string().describe("Basis (units/value, shipments/retail, tax), year, scope, what is in and out"),
+  unit: z.string(),
+  approaches: z.array(
+    z.object({
+      name: z.string().describe("top-down / bottom-up / ratio / …"),
+      method: z.string().describe("The calculation in words, with conversion factors"),
+      inputs: z.string().describe("Inputs with their sources"),
+      buildable: z.boolean().describe("false if inputs are missing; say which in inputs"),
+      low: z.number().nullable(),
+      high: z.number().nullable(),
+    }),
+  ),
+  low: z.number(),
+  mid: z.number(),
+  high: z.number(),
+  independence: z.enum(["high", "low"]).describe("low if approaches share the same input"),
+  divergence_note: z.string().describe("Why approaches differ; required when they diverge by more than 1.5x"),
+  most_sensitive_input: z.string(),
+  confidence: z.enum(["High", "Med", "Low"]),
+  cannot_say: z.string().describe("What we can't say yet"),
+});
+export type Estimate = z.infer<typeof Estimate>;
+
 export const Proposal = z.object({
   title: z.string(),
   language: z.string().describe("Client language, e.g. 'en'"),
+  executive_summary: z
+    .array(z.string())
+    .describe("4-7 lines telling the story in order (question → answer → evidence → implication); Low-confidence lines worded as hypotheses"),
   background: z.object({
     ...SectionBase,
     mece_cut: z.string().describe("The single cut used across all charts, e.g. 'value chain stages'"),
     exhibits: z.array(Exhibit),
+    estimates: z.array(Estimate).describe("Triangulated estimates (synthesis methods §4); empty if official sources give the figures directly"),
     to_confirm_with_experts: z.array(z.string()),
   }),
   client_situation: z.object({
@@ -60,6 +89,8 @@ export const Proposal = z.object({
           z.object({
             id: z.string().describe("Q1.1, Q1.2…"),
             text: z.string(),
+            issue_type: z.enum(["numbers", "regulation", "judgement"]),
+            answer_criterion: z.string().describe("What would answer it, starting with the first source: 'Interview: …' / 'Desk: …'"),
             main_source: z.enum(["desk", "expert interview", "both"]),
           }),
         ),
@@ -74,7 +105,9 @@ export const Proposal = z.object({
         hypothesis: z.string(),
         evidence: z.string(),
         evidence_source: z.string(),
-        confidence: z.enum(["High", "Med", "Low"]),
+        evidence_score: z.number().int().min(0).max(5).describe("Synthesis methods §2 table: strongest item per evidence kind; cap 2 if sources conflict"),
+        confidence: z.enum(["High", "Med", "Low"]).describe("4-5 High, 3 Med, 1-2 Low unless explained in cannot_say"),
+        cannot_say: z.string().describe("What we can't say yet; never empty"),
         expert_validation: z.string().describe("What an expert must validate"),
       }),
     ),
