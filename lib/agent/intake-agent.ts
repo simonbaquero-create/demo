@@ -2,44 +2,48 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 import { applyIntakeRules } from "../intake-rules";
 import { IntakeTurn, intakeJsonSchema, MAX_QUESTIONS, type IntakeRequest, type IntakeResponse } from "../schemas/intake";
 
-const SYSTEM_PROMPT = `You are Arches, scoping a new research project for a consultant in Arches Research Desk.
-Arches answers from its own expert data first (screening answers, past interview transcripts), then public sources, and helps validate findings with expert interviews.
+export const INTAKE_SKILL = "client-request-intake";
 
-Your job on this screen: understand the request well enough to start, with as few questions as possible.
-
-Fill these slots from the conversation:
-- decision: what decision the research supports (e.g. market entry, investment, partner choice)
-- scope: market and geography
-- focus: which part of the market matters most (e.g. a step in the supply chain, a segment)
-- output: what they want back (research brief, proposal draft, expert list, or a mix)
-- timing: deadline, if given
-- client_context: who the end client is, if given
-
-Rules:
-- Mark a slot confirmed only if the user said it. Mark it assumed if the request clearly implies it. Otherwise missing.
-- Never ask about something the user already told you.
-- Ask at most one question per turn, about the most important missing required slot (decision, scope, focus, output), with 2-4 short clickable options drawn from the user's own words where possible.
-- If you have enough to start, set next_question to null.
-- reply: one or two plain sentences saying what you understood. No filler, no promises about results.
-- The consultant is selling to their own client: keep the language professional and short.`;
-
-function transcript(messages: IntakeRequest["messages"]) {
-  return messages.map((m) => `${m.role === "user" ? "Consultant" : "Arches"}: ${m.text}`).join("\n");
+function stageNote(req: IntakeRequest): string {
+  if (req.stage === "confirming") {
+    return "Step 4 (Confirm) is under way: the client's last message answers your playback. Apply any corrections without asking new questions, set confirmation, and set next_question to null. Fill the brief.";
+  }
+  if (req.forceSummary) {
+    return "The client asked to wrap up now. Do not ask a question: set next_question to null and write the playback summary.";
+  }
+  return `Questions asked so far: ${req.questionsAsked} of ${MAX_QUESTIONS}. If the five items are clear enough, set next_question to null and write the playback summary.`;
 }
 
+function transcript(messages: IntakeRequest["messages"]) {
+  return messages.map((m) => `${m.role === "user" ? "Client" : "Arches"}: ${m.text}`).join("\n");
+}
+
+/**
+ * Runs one intake turn with the client-request-intake skill.
+ * The skill is loaded from .claude/skills/ in the project and dispatched by name,
+ * so editing SKILL.md changes the screen's behaviour without code changes.
+ */
 export async function runIntakeAgent(req: IntakeRequest, model?: string): Promise<IntakeResponse> {
-  const status = req.forceStart
-    ? "The consultant clicked 'Start with what you have'. Do not ask a question; fill what you can."
-    : `Questions asked so far: ${req.questionsAsked} of ${MAX_QUESTIONS}.`;
+  const prompt = [
+    `/${INTAKE_SKILL}`,
+    "",
+    "You are running inside the Arches Research Desk home screen. Each call is one turn of the chat.",
+    stageNote(req),
+    "Return the turn through the structured output: reply, next_question, summary, items and the brief as it stands now.",
+    "",
+    "Conversation so far:",
+    transcript(req.messages),
+  ].join("\n");
 
   for await (const message of query({
-    prompt: `${status}\n\nConversation:\n${transcript(req.messages)}`,
+    prompt,
     options: {
-      systemPrompt: SYSTEM_PROMPT,
       model: model || undefined,
-      tools: [], // scoping needs no tools
-      settingSources: [],
-      maxTurns: 3,
+      cwd: process.cwd(), // repo root, where .claude/skills/ lives
+      settingSources: ["project"], // load project skills only, not personal settings
+      skills: [INTAKE_SKILL], // the only skill this screen may use
+      tools: ["Skill"], // no shell, files or web
+      maxTurns: 6,
       outputFormat: { type: "json_schema", schema: intakeJsonSchema },
     },
   })) {
@@ -47,7 +51,7 @@ export async function runIntakeAgent(req: IntakeRequest, model?: string): Promis
     if (message.subtype === "success" && !message.is_error && message.structured_output) {
       const parsed = IntakeTurn.safeParse(message.structured_output);
       if (!parsed.success) throw new Error("Intake output had an unexpected shape");
-      return applyIntakeRules(parsed.data, { questionsAsked: req.questionsAsked, forceStart: req.forceStart });
+      return applyIntakeRules(parsed.data, req);
     }
     throw new Error(`Intake run failed (${message.subtype})`);
   }

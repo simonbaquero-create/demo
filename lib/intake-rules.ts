@@ -1,51 +1,32 @@
-import { MAX_QUESTIONS, REQUIRED_SLOTS, type IntakeResponse, type IntakeTurn, type SlotKey } from "./schemas/intake";
-
-/** Defaults used when research starts with a required slot still unknown. Shown as assumptions the user can edit. */
-const DEFAULTS: Record<SlotKey, string> = {
-  decision: "Understand the market before deciding next steps",
-  scope: "As described in your request",
-  focus: "The whole market, no single focus",
-  output: "Research brief, then a proposal draft",
-  timing: "Not given",
-  client_context: "Not given",
-};
+import { MAX_QUESTIONS, type IntakeRequest, type IntakeResponse, type IntakeTurn } from "./schemas/intake";
 
 /**
- * The server, not the model, decides whether to ask another question.
- * Start when every required slot is known, when the question cap is reached,
- * or when the user clicks "Start with what you have".
+ * Enforces the skill's flow in code, so it holds even if the model drifts:
+ * ask (one question per turn, at most 5) → confirm (play back, doesn't count) → done (brief).
  */
 export function applyIntakeRules(
   turn: IntakeTurn,
-  opts: { questionsAsked: number; forceStart: boolean },
+  req: Pick<IntakeRequest, "stage" | "questionsAsked" | "forceSummary">,
 ): IntakeResponse {
-  const slots = structuredClone(turn.slots);
-  const requiredKnown = REQUIRED_SLOTS.every((k) => slots[k].status !== "missing" && slots[k].value);
-  const capReached = opts.questionsAsked >= MAX_QUESTIONS;
-  const mustStart = opts.forceStart || capReached || requiredKnown || !turn.next_question;
+  const base = { language: turn.language, project_title: turn.project_title, items: turn.items, questions_asked: req.questionsAsked };
 
-  if (!mustStart && turn.next_question) {
+  // The client has answered the playback: apply corrections and hand off. No new questions.
+  if (req.stage === "confirming") {
     return {
-      project_title: turn.project_title,
-      slots,
+      ...base,
+      stage: "done",
       reply: turn.reply,
-      next_question: turn.next_question,
-      ready: false,
-      questions_asked: opts.questionsAsked + 1,
+      next_question: null,
+      summary: null,
+      brief: { ...turn.brief, confirmed_by_client: turn.confirmation === "with_corrections" ? "with corrections" : "yes" },
     };
   }
 
-  for (const k of Object.keys(slots) as SlotKey[]) {
-    if (slots[k].status === "missing" || !slots[k].value) {
-      slots[k] = { value: slots[k].value || DEFAULTS[k], status: REQUIRED_SLOTS.includes(k) ? "assumed" : "missing" };
-    }
+  const canAsk = !req.forceSummary && req.questionsAsked < MAX_QUESTIONS && turn.next_question !== null;
+  if (canAsk) {
+    return { ...base, stage: "asking", reply: turn.reply, next_question: turn.next_question, summary: null, brief: null, questions_asked: req.questionsAsked + 1 };
   }
-  return {
-    project_title: turn.project_title,
-    slots,
-    reply: turn.reply,
-    next_question: null,
-    ready: true,
-    questions_asked: opts.questionsAsked,
-  };
+
+  // Enough asked (or the client asked to wrap up): play back the summary for confirmation.
+  return { ...base, stage: "confirming", reply: turn.reply, next_question: null, summary: turn.summary, brief: null };
 }

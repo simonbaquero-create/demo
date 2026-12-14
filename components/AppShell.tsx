@@ -1,31 +1,28 @@
 import Link from "next/link";
+import { projectStore } from "@/lib/store/projects";
 
-const PROJECTS = [
-  { name: "Vietnam EV 2W batteries", meta: "Dec 10, 2026 · In progress", href: "/projects/vietnam-e2w/proposal" },
-  { name: "Japan EV charging market", meta: "Nov 28, 2026 · In progress", href: "#" },
-  { name: "SE Asia logistics digitalization", meta: "Nov 20, 2026 · Complete", href: "#" },
-];
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-/** Top bar and project sidebar shared by every screen (Figma: Top Bar + Sidebar). */
-export function AppShell({ children, active }: { children: React.ReactNode; active?: string }) {
+const STATUS: Record<string, string> = { intake_confirmed: "Brief confirmed" };
+
+/** Top bar and project sidebar shared by every screen. The sidebar lists saved projects. */
+export async function AppShell({ children, activeId }: { children: React.ReactNode; activeId?: string }) {
+  const projects = await projectStore.list();
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand">Arches</span>
+        <Link href="/" className="brand">Arches</Link>
         <span className="product">Research Desk</span>
-        <span className="spacer" />
-        <span className="am-chip"><span className="online" /> Chat with your Account Manager</span>
-        <span className="meta">Help</span>
-        <span className="meta">Luke P.</span>
       </header>
       <div className="shell">
         <nav className="sidebar">
           <Link href="/" className="new-research">+ New research</Link>
           <p className="meta">Projects</p>
-          {PROJECTS.map((p) => (
-            <Link key={p.name} href={p.href} className={`project${active === p.name ? " active" : ""}`}>
-              <span>{p.name}</span>
-              <span className="meta">{p.meta}</span>
+          {projects.length === 0 ? <p className="meta empty">No projects yet</p> : null}
+          {projects.map((p) => (
+            <Link key={p.id} href={`/projects/${p.id}`} className={`project${activeId === p.id ? " active" : ""}`}>
+              <span>{p.title}</span>
+              <span className="meta">{fmtDate(p.created_at)} · {STATUS[p.status] ?? p.status}</span>
             </Link>
           ))}
         </nav>

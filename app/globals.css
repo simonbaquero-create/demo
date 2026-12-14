@@ -76,8 +76,6 @@ button:disabled { opacity: .5; cursor: default; }
 
 /* Shell (top bar + sidebar) */
 .topbar .spacer { flex: 1; }
-.am-chip { font-size: 12px; border: 1px solid #d1d4db; border-radius: 14px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px; }
-.online { width: 7px; height: 7px; border-radius: 50%; background: #1e9e5a; display: inline-block; }
 .shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: calc(100vh - 48px); }
 .sidebar { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 12px; display: flex; flex-direction: column; gap: 8px; }
 .sidebar a { color: inherit; text-decoration: none; }
@@ -92,16 +90,11 @@ button:disabled { opacity: .5; cursor: default; }
 .home-box { border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); padding: 16px; text-align: left; }
 .home-box textarea { width: 100%; border: 0; background: transparent; font: inherit; font-size: 14px; resize: none; outline: none; color: var(--ink); }
 .home-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-.starters { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
 
 /* Screen 01a: scoping */
 .brief-slots { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .slot { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--line); padding: 10px 12px; font-size: 13px; }
 .slot-label { color: var(--muted); font-size: 12px; }
-.slot-missing .slot-value { color: #9aa3ab; }
-.slot-tag-confirmed { background: #deefe5; color: #1e6e46; }
-.slot-tag-assumed { background: var(--warn-bg); color: var(--warn-ink); }
-.slot-tag-missing { background: var(--panel); color: var(--muted); }
 .ready { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; background: var(--paper); border: 1px solid var(--line); padding: 12px 14px; }
 .ready a.primary { text-decoration: none; }
 .options { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -109,3 +102,17 @@ button:disabled { opacity: .5; cursor: default; }
 .composer input { width: 100%; font: inherit; font-size: 13px; border: 1px solid #d1d4db; border-radius: 3px; padding: 10px 12px; }
 .link-button { background: none; border: 0; font: inherit; font-size: 12px; color: var(--edit-line); text-decoration: underline; cursor: pointer; justify-self: start; padding: 0; }
 .chat { min-height: 70vh; }
+
+/* Real-app additions */
+a.brand { color: inherit; text-decoration: none; }
+.sidebar .empty { padding: 4px 10px; }
+.brief { margin: 0; border: 1px solid var(--line); }
+.brief-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.brief-row:first-child { border-top: 0; }
+.brief dt { color: var(--muted); font-size: 12px; }
+.brief dd { margin: 0; line-height: 1.6; }
+.brief ul { margin: 0; padding-left: 18px; }
+.slot-tag-stated { background: #deefe5; color: #1e6e46; }
+.slot-tag-unconfirmed { background: var(--panel); color: var(--muted); }
+.slot-tag-not_disclosed { background: var(--warn-bg); color: var(--warn-ink); }
+.slot-unconfirmed .slot-value { color: #9aa3ab; }

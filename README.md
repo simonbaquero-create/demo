@@ -2,7 +2,7 @@
 
 Next.js + Claude Agent SDK. Two screens are live:
 
-- **Home and scoping (Figma 01 → 01a)**, at `/`: the consultant proposes a project in plain words; Arches asks at most two clarifying questions with clickable options, then starts, marking any gaps as assumptions.
+- **Home and intake (Figma 01 → 01a)**, at `/`: the client proposes a project in their own words. The `client-request-intake` skill asks up to 5 follow-up questions, plays back a summary to confirm, and the confirmed brief is saved as a project (`/projects/<id>`).
 - **Editable chart box (Figma 02a)**, at `/projects/vietnam-e2w/proposal`: the consultant writes what chart they want, the agent rebuilds it from the project's own labelled data, and the chat explains why that chart fits the slide.
 
 ## Run it
@@ -16,17 +16,23 @@ npm test                     # checks that invented numbers are caught
 
 Node 18+ is required (the Agent SDK runs the bundled Claude Code binary on the server).
 
-## How scoping knows when to stop
+## How the intake works
+
+The rules live in the skill, not in the code: `.claude/skills/client-request-intake/SKILL.md`. Edit that file to change what Arches asks; the screen follows.
 
 ```
 Home box / answers (components/HomeIntake.tsx)
-  └─ POST /api/intake { messages, questionsAsked, forceStart }   app/api/intake/route.ts
-       └─ runIntakeAgent(): query() with no tools, output = IntakeTurn   lib/agent/intake-agent.ts
-            slots: decision · scope · focus · output (required) · timing · client_context
-       └─ applyIntakeRules(): the server, not the model, decides      lib/intake-rules.ts
-            start if all required slots are known, or 2 questions were asked,
-            or the user clicked "Start with what you have"; gaps become "Assumed"
+  └─ POST /api/intake { messages, stage, questionsAsked, forceSummary }     app/api/intake/route.ts
+       └─ runIntakeAgent()                                                    lib/agent/intake-agent.ts
+            query("/client-request-intake …") with settingSources: ["project"],
+            skills: ["client-request-intake"], tools: ["Skill"]  → no shell, files or web
+            output = IntakeTurn: the 5 items, reply, next question, playback summary, brief
+       └─ applyIntakeRules(): enforces the skill's flow in code                lib/intake-rules.ts
+            ask (one question per turn, at most 5) → confirm (doesn't count) → done
+       └─ on "done": projectStore.create(brief)                               lib/store/projects.ts
 ```
+
+Projects are stored as JSON files in `.data/projects` (or `$DATA_DIR/projects`). `ProjectStore` is the only place that touches storage, so replace `FileProjectStore` with a database for production.
 
 ## How a chart update works
 
@@ -52,8 +58,9 @@ Chart box (components/ProposalSlide.tsx)
 |---|---|
 | Replace demo data with real project data (Arches transcripts, screening answers, desk research) | `lib/data/projects.ts` → a database or API; keep the same tool interface |
 | Keep one agent session per project (`resume`) so edits carry across screens | `lib/agent/chart-agent.ts` |
-| Connect "Start research" to the research flow (01b onwards); today it opens the demo project | `components/HomeIntake.tsx`, a new `/api/research` route |
+| Start research from a confirmed brief (01b onwards) | `app/projects/[projectId]/page.tsx`, a new `/api/research` route |
+| Add sign-in so projects belong to a user and the greeting can use their name | `AppShell`, `ProjectStore` |
 | Add the other screens: research brief, proposal sections 02c–02f | new routes beside `app/api/chart`, one schema each |
 | Load the ES Toolkit skills for proposal and research steps | put skills in `.claude/skills/`, set `settingSources: ['project']`, allow `"Skill"` |
 
-Demo figures come from the Figma demo (Vietnam E2W battery case) and are illustrative.
+The chart box still runs on demo figures from the Figma file (`lib/data/projects.ts`, Vietnam E2W case); the intake screen uses no demo data.
