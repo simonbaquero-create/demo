@@ -36,7 +36,7 @@ function stageNote(req: IntakeRequest): string {
     return "The consultant asked to wrap up now. Do not search or ask a question: set next_question to null and write the playback summary.";
   }
   const search = req.questionsAsked === 0 ? "You may run one quick web search first if it sharpens the question." : "Search only if the last answer names a new company, market or term (at most one search).";
-  return `Questions asked so far: ${req.questionsAsked}. About ${BENCHMARK_QUESTIONS} is typical, but that is a benchmark, not a limit: stop sooner when you understand enough, or ask another if something important is still unclear. ${search} Follow the conversation: build on the last answer, and when you understand the client's request well enough, set next_question to null and write the playback summary with open_points.`;
+  return `Questions asked so far: ${req.questionsAsked}. Keep working toward the skill's five items, in whatever order the conversation leads. About ${BENCHMARK_QUESTIONS} questions is typical, a benchmark rather than a limit: skip items the consultant already covered, and ask more only while an important item is still unclear. ${search} Follow the conversation: build on the last answer, and when you understand the client's request well enough, set next_question to null and write the playback summary with open_points.`;
 }
 
 function transcript(messages: IntakeRequest["messages"]) {
