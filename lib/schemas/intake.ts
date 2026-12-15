@@ -34,7 +34,6 @@ export const IntakeTurn = z.object({
         .min(2)
         .max(4)
         .describe("3-4 one-click answers specific to this case (use your searches); most likely first; no 'Other' (a text box is always shown)"),
-      multi_select: z.boolean().describe("true if more than one option can apply"),
     })
     .nullable()
     .describe("null when you understand the client's request well enough, or when confirming"),

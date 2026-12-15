@@ -32,7 +32,7 @@ The thread running through all five is **intent and context**: why this matters 
    - **Always offer 3–4 suggested answers** so the consultant can answer with one click. The screen always shows a box for typing something else, so don't add an "Other" option.
      - Make the suggestions specific to this case, using what you found by searching: the real segments, players, channels, regulations or decisions they might mean. Never generic placeholders.
      - Put the most likely answer first. Keep the options distinct from each other, and short enough to read at a glance (under about 12 words).
-     - If several answers can be true at once (for example, segments of interest), set multi_select so they can pick more than one.
+     - The consultant can always pick more than one suggestion and add their own text, so write options that can be combined where that makes sense (for example, segments of interest) and distinct enough that each stands alone.
      - The goal is to save the consultant thinking and typing time: they should mostly click.
    - Two closely related small items may share one question (for example company and team), but never stack unrelated questions.
    - Adapt each next question to the last answer. Never ask something already answered, even indirectly.

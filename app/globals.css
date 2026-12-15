@@ -709,3 +709,17 @@ textarea.ed { overflow-y: hidden; min-height: 1.6em; }
 .sl-wrap { container-type: inline-size; }
 .sl { container-type: normal; font-size: 1.3cqw; }
 .sl .chart-svg .val { font-size: 11px; }
+
+/* Intake options: a picked option shows a check, long options wrap inside the chip, and the
+   newest question scrolls to the top without sitting under the pinned text box. */
+.chip.choice { border-radius: 14px; max-width: 100%; line-height: 1.4; }
+.chip.choice.is-picked::before { content: "\2713\00a0"; }
+.msg { scroll-margin-top: 72px; }
+.intake-log { padding-bottom: 28px; }
+.choices .btn { margin-top: 2px; }
+.choices .btn:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px; flex-direction: row; flex-wrap: wrap; align-items: center; max-height: 112px; overflow: auto; }
+  .sidebar .btn { width: auto; }
+}

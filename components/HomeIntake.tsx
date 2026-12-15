@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IntakeEvent } from "@/lib/agent/intake-agent";
 import { MAX_QUESTIONS, type IntakeResponse, type Stage } from "@/lib/schemas/intake";
 import { readEvents } from "@/lib/stream-events";
@@ -34,7 +34,37 @@ export function HomeIntake() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const lastMsg = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => setHello(greeting()), []);
+
+  // When a new question or playback arrives, bring it to the top of the window so the whole
+  // question and every option are in view (the text box is pinned to the bottom and used to cover them).
+  useEffect(() => {
+    if (busy || !turn) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lastMsg.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [turn, busy]);
+
+  const toggle = (o: string) => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
+  const typed = draft.trim();
+
+  /** Sends what the consultant picked plus anything typed. Nothing is sent by clicking an option alone. */
+  function submitAnswer() {
+    const text = [...picked, typed].filter(Boolean).join("; ");
+    if (text) send(text);
+  }
+
+  /** Playback step: picked corrections, typed text and answered open points go in one message. */
+  function submitConfirmation() {
+    const fixes = [...picked, typed].filter(Boolean);
+    const answered = (turn?.open_points ?? [])
+      .map((op, i) => (openAnswers[i] && openAnswers[i] !== "skip" ? `${op.point} ${openAnswers[i]}` : null))
+      .filter(Boolean);
+    const parts = [fixes.length ? `Correction: ${fixes.join("; ")}.` : "Yes, that's right."];
+    if (answered.length) parts.push(`Answers to the open points: ${answered.join("; ")}`);
+    send(parts.join(" "));
+  }
 
   const transcript = (list: Item[]) =>
     list.flatMap((i) => (i.kind === "msg" ? [{ role: i.role, text: i.text }] : []));
@@ -97,6 +127,8 @@ export function HomeIntake() {
     }
   }
 
+  const lastArchesIndex = items.reduce((acc, it, i) => (it.kind === "msg" && it.role === "arches" ? i : acc), -1);
+
   if (!items.length) {
     return (
       <div className="home">
@@ -150,7 +182,7 @@ export function HomeIntake() {
               </ul>
             ) : null
           ) : (
-            <div key={i} className={`msg ${it.role}`}>
+            <div key={i} className={`msg ${it.role}`} ref={it.role === "arches" && i === lastArchesIndex ? lastMsg : undefined}>
               <span className="who">{it.role === "user" ? "You" : "ARCHES"}</span>
               <p style={{ whiteSpace: "pre-line" }}>{it.text}</p>
             </div>
@@ -158,35 +190,18 @@ export function HomeIntake() {
         )}
 
         {!busy && stage === "asking" && turn?.next_question?.options.length ? (
-          <div className="choices">
-            <p className="choices-hint">{turn.next_question.multi_select ? "Pick all that apply, or type your own below" : "Pick one, or type your own below"}</p>
+          <div className="choices" role="group" aria-label={turn.next_question.text}>
+            <p className="choices-hint">Pick any that apply, or type your own below. Nothing is sent until you press Continue.</p>
             <div className="options">
-              {turn.next_question.options.map((o) =>
-                turn.next_question?.multi_select ? (
-                  <button
-                    key={o}
-                    type="button"
-                    className={`chip choice ${picked.includes(o) ? "is-picked" : ""}`}
-                    aria-pressed={picked.includes(o)}
-                    onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}
-                  >
-                    {o}
-                  </button>
-                ) : (
-                  <button key={o} type="button" className="chip choice" onClick={() => send(o)}>{o}</button>
-                ),
-              )}
+              {turn.next_question.options.map((o) => (
+                <button key={o} type="button" className={`chip choice ${picked.includes(o) ? "is-picked" : ""}`} aria-pressed={picked.includes(o)} onClick={() => toggle(o)}>
+                  {o}
+                </button>
+              ))}
             </div>
-            {turn.next_question.multi_select ? (
-              <button
-                type="button"
-                className="primary"
-                disabled={!picked.length && !draft.trim()}
-                onClick={() => send([...picked, draft.trim()].filter(Boolean).join("; "))}
-              >
-                Send{picked.length ? ` (${picked.length})` : ""}
-              </button>
-            ) : null}
+            <button type="button" className="btn btn-accent" disabled={!picked.length && !typed} onClick={submitAnswer}>
+              Continue{picked.length > 1 ? ` with ${picked.length} answers` : ""}
+            </button>
           </div>
         ) : null}
         {!busy && stage === "confirming" ? (
@@ -222,23 +237,21 @@ export function HomeIntake() {
                 ))}
               </div>
             )}
-            <div className="options">
-              <button
-                type="button"
-                className="btn btn-accent"
-                onClick={() => {
-                  const answered = (turn?.open_points ?? [])
-                    .map((op, i) => (openAnswers[i] && openAnswers[i] !== "skip" ? `${op.point} ${openAnswers[i]}` : null))
-                    .filter(Boolean);
-                  send(answered.length ? `Yes, that's right. Answers to the open points: ${answered.join("; ")}` : "Yes, that's right.");
-                }}
-              >
-                Looks right, draft my proposal
-              </button>
-              {(turn?.correction_options ?? []).map((c) => (
-                <button key={c} type="button" className="chip choice" onClick={() => send(`Correction: ${c}`)}>{c}</button>
-              ))}
-            </div>
+            {(turn?.correction_options ?? []).length > 0 && (
+              <div className="open-point">
+                <p className="choices-hint">Anything off? Pick what to correct, or type it below.</p>
+                <div className="options">
+                  {(turn?.correction_options ?? []).map((c) => (
+                    <button key={c} type="button" className={`chip choice ${picked.includes(c) ? "is-picked" : ""}`} aria-pressed={picked.includes(c)} onClick={() => toggle(c)}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button type="button" className="btn btn-accent" onClick={submitConfirmation}>
+              {picked.length || typed ? "Apply my corrections and draft my proposal" : "Looks right, draft my proposal"}
+            </button>
           </div>
         ) : null}
         {busy && <p className="meta">Arches is thinking…</p>}
@@ -249,11 +262,11 @@ export function HomeIntake() {
 
       {stage !== "done" ? (
         <div className="intake-composer">
-          <form onSubmit={(e) => { e.preventDefault(); if (draft.trim()) send(draft.trim()); }}>
+          <form onSubmit={(e) => { e.preventDefault(); if (stage === "confirming") submitConfirmation(); else submitAnswer(); }}>
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={stage === "confirming" ? "Or type a correction" : turn?.next_question?.multi_select ? "Add something else (optional)" : "Or type your own answer"}
+              placeholder={stage === "confirming" ? "Or type a correction" : "Add your own answer (optional)"}
               disabled={busy}
             />
           </form>

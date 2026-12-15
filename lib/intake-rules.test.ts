@@ -19,7 +19,7 @@ const turn: IntakeTurn = {
   language: "en",
   project_title: "Vietnam EV two-wheeler battery market",
   reply: "You want to see who plays at each step of the chain.",
-  next_question: { text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"], multi_select: false },
+  next_question: { text: "What decision will this feed?", options: ["Market entry", "Investment", "Partner choice"] },
   summary: "You're looking at Vietnam's e-two-wheeler battery chain and its key players.",
   open_points: [{ point: "When does your client need to decide?", options: ["Within 3 months", "This year"] }],
   correction_options: ["The deadline is end of Q1"],
