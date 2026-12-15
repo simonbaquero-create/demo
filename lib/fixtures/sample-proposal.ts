@@ -79,7 +79,7 @@ export const sampleProposal: Proposal = {
     schedule: [{ week: "Week 1", activities: "Desk research", milestone: "Kickoff" }], expert_calls_total: 6, to_confirm: ["Start date"],
   },
   team_fees: {
-    tag: "Your team", heading: "Team & fees (SAMPLE)", so_what: "SAMPLE: placeholder team and fees.",
+    tag: "Your team", heading: "SAMPLE: A four-person team delivers this in six weeks for a fixed fee", so_what: "SAMPLE: placeholder team and fees.",
     team: [{ role: "Project lead", description: "Owns the storyline" }], currency: "USD",
     fees: [{ item: "Expert calls", kind: "expert_calls", description: "60-min calls", quantity: 6, unit_price: 800, amount: 4800 },
       { item: "Desk research", kind: "other", description: "Market model", quantity: 1, unit_price: 6000, amount: 6000 }],

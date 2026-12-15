@@ -58,3 +58,14 @@ test("flags hypotheses that label or hedge themselves, or cite sources in the he
   const msgs = checkProposal(p).problems.filter((m) => m.startsWith("Q1's headline"));
   assert.equal(msgs.length, 3);
 });
+
+test("flags 'the client' anywhere the reader sees, and topic-label headings", () => {
+  const p = structuredClone(sampleProposal);
+  p.hypotheses.questions[0].cannot_say = "We cannot say what the client's budget is.";
+  p.approach.to_confirm = ["Confirm the client's deadline"];
+  p.background.heading = "Market overview";
+  const msgs = checkProposal(p).problems;
+  assert.ok(msgs.some((m) => m.includes("Says \"the client\"") && m.includes("cannot_say")));
+  assert.ok(msgs.some((m) => m.includes("to_confirm")));
+  assert.ok(msgs.some((m) => m.includes("reads like a topic label")));
+});

@@ -126,7 +126,7 @@ How the consultant's team will run the project for the client.
 
 ### 5. Team & fees (Your team: mock)
 
-- **SAMPLE marking.** Use mock data, clearly marked SAMPLE on the section and in each table. The consultant's team replaces it.
+- **SAMPLE marking.** Use mock data, clearly marked SAMPLE on the section and in each table. The consultant's team replaces it. The section heading is still an action title that starts with "SAMPLE:", for example "SAMPLE: A four-person team delivers this in six weeks for a fixed fee".
 - **Team.** 2–3 placeholder roles (for example Project lead, Senior consultant, Analyst) with generic descriptions. No real names, and no invented careers of real people.
 - **Fees.** A table with item / description / quantity / unit price / amount / total, plus conditions (tax excluded, validity). Quantities must match section 4.
 
@@ -164,6 +164,8 @@ Include all of these:
 Leave out items only the client can answer, such as their budget; those stay as Gap in section 2.
 
 ## Writing rules (from the ES proposal standard)
+
+**Read `references/writing-standard.md` and apply it to everything you write.** In short: action titles that are complete sentences (reading only the titles tells the whole story); pyramid structure (the answer first, MECE support beneath); the proposal follows Situation (Background), Complication (Our understanding), Resolution (Initial hypotheses); one message per heading; every heading passes the "so what?" test; each point is carried by one exhibit and bullets are a last resort (at most three short statements beside it); confident, plain tone; and the words "the client" never appear in text the reader sees.
 
 - **Client-ready wording.** The consultant will show this to their client with minimal edits, so every heading, so-what, question, hypothesis, exhibit title and summary line is written the way the consultant would say it to the client in the room: address the client as "you / your" (or by name if the intake gives it), and use "we" for the consultant's firm. Never write about "the client" or "its/their" client. Headlines are so-what messages with the client's benefit as the subject, short (about 15 words or fewer), and state the answer or the deliverable, not the need.
   - Not: "The client needs a ranked shortlist of Japanese assets that serve both its Japan business and its pipeline gaps."

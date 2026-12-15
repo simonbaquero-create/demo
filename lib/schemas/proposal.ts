@@ -11,7 +11,7 @@ export type SourceTag = z.infer<typeof SourceTag>;
 
 const SectionBase = {
   tag: SourceTag,
-  heading: z.string().describe("Short section title in client-ready wording"),
+  heading: z.string().describe("Action title: a complete sentence stating the section's takeaway, about 15 words or fewer, written to the reader ('you/your'); never a topic label like 'Market landscape'"),
   so_what: z.string().describe("1-2 line conclusion for the client, written to them ('you/your'), never 'the client'; not a topic label"),
 };
 

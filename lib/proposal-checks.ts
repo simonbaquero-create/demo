@@ -36,22 +36,20 @@ export function checkProposal(p: Proposal): CheckResult {
   if (p.team_fees.tag !== "Your team") problems.push('Team & fees must be tagged "Your team".');
   if (!/sample/i.test(p.team_fees.heading + p.team_fees.so_what)) problems.push("Team & fees is not visibly marked SAMPLE.");
 
-  // Client-ready wording: headlines address the client, they don't describe "the client".
-  const about = /\b(the|its|their) client\b/i;
-  const headlines: [string, string][] = [
-    ...(["background", "client_situation", "hypotheses", "approach", "team_fees"] as const).flatMap((k) => [
-      [`Section "${p[k].heading}" heading`, p[k].heading] as [string, string],
-      [`Section "${p[k].heading}" message`, p[k].so_what] as [string, string],
-    ]),
-    ...p.hypotheses.questions.flatMap((q) => [
-      [`Question ${q.id}`, q.question] as [string, string],
-      [`Hypothesis ${q.id}`, q.hypothesis] as [string, string],
-      ...q.exhibits.map((e) => [`Exhibit "${e.title}" title`, e.title] as [string, string]),
-    ]),
-    ...p.executive_summary.map((l, i) => [`Summary line ${i + 1}`, l] as [string, string]),
-  ];
-  for (const [where, text] of headlines) {
-    if (about.test(text)) problems.push(`${where} talks about "the client". Address them directly ("you / your") so it can be shown as is.`);
+  // Client-ready wording: nothing the reader sees talks about "the client"; headings are action titles.
+  const about = /\b(the|its|their|this) client('s)?\b/i;
+  const visible = { ...p, gaps: undefined, rework_suggestions: undefined } as Record<string, unknown>;
+  const seen: string[] = [];
+  const walk = (v: unknown, where: string) => {
+    if (typeof v === "string") {
+      if (about.test(v) && seen.length < 6) seen.push(`${where}: "${v.length > 70 ? v.slice(0, 70) + "…" : v}"`);
+    } else if (Array.isArray(v)) v.forEach((x, k) => walk(x, `${where}[${k + 1}]`));
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, where ? `${where}.${k}` : k);
+  };
+  walk(visible, "");
+  for (const s of seen) problems.push(`Says "the client" (address them as "you / your"): ${s}`);
+  for (const k of ["background", "client_situation", "hypotheses", "approach", "team_fees"] as const) {
+    if (p[k].heading.trim().split(/\s+/).length < 5) problems.push(`Section heading "${p[k].heading}" reads like a topic label. Make it a full sentence that states the takeaway.`);
   }
 
   // Hypotheses read as confident so-what statements: no self-labelling, hedging or sources in the sentence.

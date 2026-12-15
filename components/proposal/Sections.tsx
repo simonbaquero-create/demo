@@ -44,7 +44,7 @@ function SectionHead({ k, label }: { k: Key; label: string }) {
         <SourceBadge tag={String(getIn(draft, [k, "tag"]))} />
       </div>
       <Text p={[k, "heading"]} className="psec-heading" single placeholder="Section heading" />
-      <Text p={[k, "so_what"]} className="psec-sowhat" placeholder="So what: the conclusion for the client" />
+      <Text p={[k, "so_what"]} className="psec-sowhat" placeholder="So what: the conclusion, written to your reader" />
     </header>
   );
 }
@@ -163,7 +163,7 @@ const blankQuestion = (n: number) => ({
 
 /**
  * The core of the proposal: MECE key questions, each leading to a hypothesis, the charts, tables and
- * estimates that support it, how confident we are, and what we still need to show the client.
+ * estimates that support it, how confident we are, and what we still need to show.
  */
 function Hypotheses() {
   const { draft, update, locked } = useEd();
@@ -247,7 +247,7 @@ function Hypotheses() {
                 <Text p={[...p, "cannot_say"]} placeholder="Limits of the current evidence" />
               </div>
               <div>
-                <span className="hq-label">What we need to show the client</span>
+                <span className="hq-label">What we will show you</span>
                 <Text p={[...p, "to_validate"]} placeholder="The data or insight that would validate this hypothesis" />
               </div>
             </div>
@@ -306,7 +306,7 @@ function Approach() {
         <span>Expert calls in total</span> <Num p={["approach", "expert_calls_total"]} />
       </div>
       <div className="confirm-box">
-        <p className="eyebrow">To confirm with the client</p>
+        <p className="eyebrow">To confirm with you</p>
         <TextList p={["approach", "to_confirm"]} />
       </div>
     </>

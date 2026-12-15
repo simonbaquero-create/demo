@@ -85,3 +85,9 @@ The consultant can mark experts "More like this" or "Not relevant" with one clic
 - **Picks come from search results.** Every ref comes from a `crustdata_search` call in this run.
 - **No invented Arches data.** Don't claim matches in the Arches network or EKB unless a tool returned them.
 - **If Crustdata isn't connected,** still propose a method, questions and target profile for each gap, with no experts and `matches_found` set to 0.
+
+## Style and tone
+
+- You are writing to the consultant about their own client's gaps, so "your client" is right in the pitch, the reasons and the plan headings. Write them as short, confident, plain sentences with the takeaway first (an action title for each plan, such as "Two expert calls with former integrators will settle which segment to enter"), never as topic labels.
+- Draft interview and survey questions are read by experts and respondents, so they never mention "the client", the consultant's firm or the project's purpose. Refer to "a company in your industry" or "a company considering entering the market". Ask open, neutral, factual questions, one idea each, with no leading wording and no hypothesis stated in them.
+- Keep the same plain, concrete tone as the proposal (see the research-desk-proposal skill's writing standard): numbers with units, no filler, no buzzwords.
