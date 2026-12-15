@@ -123,6 +123,10 @@ Nothing reaches experts automatically.
 - Each expert has one-click **More like this** / **Not relevant** buttons. **Search again with my feedback** re-runs the Crustdata search toward the ones you liked and away from the ones you didn't.
 - Each expert profile carries 2–3 **screening questions** specific to the proposal, editable under the profile.
 
+## Writing standard (client-ready text)
+
+The proposal is shown to the consultant's own client with minimal edits, so all text follows `.claude/skills/research-desk-proposal/references/writing-standard.md`: it speaks to the client as "you", titles state the answer, each hypothesis is a confident one- or two-sentence so-what with no "hypothesis" label, hedging, sources or examples, and sources are cited as `[Source, year]` (shown as numbered hover marks). The proposal agent receives that file with every run, and `lib/proposal-checks.ts` flags breaches in the check list.
+
 ## Chart and table checks
 
 Every exhibit is checked against the ES Toolkit's chart and table rules (es-deck `review-points.md` §3–4 and `visual-patterns.md`), written up in `.claude/skills/research-desk-proposal/references/chart-rules.md`.

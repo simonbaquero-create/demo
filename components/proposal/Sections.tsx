@@ -98,9 +98,11 @@ function Estimates({ q }: { q: number }) {
                 {fmt(e.low)}–{fmt(e.high)} {e.unit}
                 <span className="muted"> (mid {fmt(e.mid)})</span>
               </span>
-              <span className={`conf conf-${e.confidence.toLowerCase()}`}>
-                <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
-              </span>
+              <Tip
+                className={`conf conf-${e.confidence.toLowerCase()}`}
+                label={e.confidence}
+                tip="How far to trust this range, given the quality of its inputs and whether the approaches agree. See How we got there."
+              />
               {!locked && <RemoveBtn onClick={() => update(base, list.filter((_, j) => j !== i))} label="Remove estimate" />}
             </div>
             <Text p={[...p, "definition"]} className="est-def" placeholder="What exactly is counted: basis, year, scope" />
@@ -187,11 +189,14 @@ function Hypotheses() {
               <span className="hq-label">Hypothesis</span>
               <Text p={[...p, "hypothesis"]} className="hq-hyp-text" placeholder="The answer we expect" />
               <div className="hq-meta">
-                <span className={`conf conf-${q.confidence.toLowerCase()}`}>
-                  Confidence <Select p={[...p, "confidence"]} options={["High", "Med", "Low"]} />
-                </span>
+                <Tip
+                  className={`conf conf-${q.confidence.toLowerCase()}`}
+                  label={`Confidence: ${q.confidence}`}
+                  tip={`How far this answer can be relied on today. It follows the evidence score (${q.evidence_score}/5): 4–5 High, 3 Med, 1–2 Low. Change the score to change it.`}
+                />
                 <span className="hq-score">
-                  Evidence <Num p={[...p, "evidence_score"]} /> /5
+                  <Tip label="Evidence" tip="Strength of the evidence behind this answer, 0 to 5: official or several independent sources score high, one indirect source scores low." />{" "}
+                  <Num p={[...p, "evidence_score"]} onSet={(n) => { const v = Math.max(0, Math.min(5, Math.round(n))); update([...p, "evidence_score"], v); update([...p, "confidence"], v >= 4 ? "High" : v === 3 ? "Med" : "Low"); }} /> /5
                 </span>
                 <span className="hq-type">
                   <Tip label={`${q.issue_type[0].toUpperCase()}${q.issue_type.slice(1)} question`} tip={ISSUE_TYPE_MEANING[q.issue_type] ?? ""} />
@@ -332,7 +337,7 @@ function TeamFees() {
         p={["team_fees", "fees"]}
         cols={[
           { key: "item", label: "Item", kind: "text" },
-          { key: "kind", label: "Type", kind: "select", options: ["expert_calls", "other"], width: "120px" },
+          { key: "kind", label: "Counts as", kind: "select", options: ["expert_calls", "other"], labels: { expert_calls: "Expert calls", other: "Other item" }, tip: "Expert calls are added up and must match the number of calls in Scope of work.", width: "120px" },
           { key: "description", label: "Description", kind: "text" },
           { key: "quantity", label: "Qty", kind: "num", width: "80px" },
           { key: "unit_price", label: "Unit price", kind: "num", width: "110px" },
@@ -365,6 +370,7 @@ const BODIES: Record<Key, () => React.ReactNode> = {
             {
               key: "status", label: "Basis", kind: "select", options: ["from_intake", "public", "gap"], width: "150px",
               labels: { from_intake: "What you told us", public: "Public information", gap: "To confirm with you" },
+              tip: "Where this line comes from. 'To confirm with you' lines are questions for your client.",
             },
           ]}
           blank={{ label: "", value: "", status: "gap" }}
@@ -405,8 +411,8 @@ export function GapsList() {
           { key: "gap", label: "What's missing", kind: "text", width: "26%" },
           { key: "why_it_matters", label: "Why it matters", kind: "text", width: "22%" },
           { key: "who_could_answer", label: "Who would know", kind: "text", width: "22%" },
-          { key: "relevance", label: "Relevance", kind: "select", options: ["High", "Med", "Low"], width: "84px" },
-          { key: "online_data", label: "Online data", kind: "select", options: ["none", "thin", "some"], width: "90px" },
+          { key: "relevance", label: "Relevance", kind: "select", options: ["High", "Med", "Low"], tip: "How much your client's decision depends on closing this gap. High-relevance gaps are proposed first.", width: "84px" },
+          { key: "online_data", label: "Public data", kind: "select", options: ["none", "thin", "some"], labels: { none: "None", thin: "Thin", some: "Some" }, tip: "How much usable public data exists on this today. Little or none means experts are the way to close it.", width: "90px" },
         ]}
         blank={{ section: "hypotheses", q_id: "", gap: "", why_it_matters: "", who_could_answer: "", relevance: "Med", online_data: "thin" }}
         addLabel="Add gap"

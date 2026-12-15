@@ -319,7 +319,7 @@ export function ExhibitEditor({ p, onRemove }: { p: Path; onRemove: () => void }
     <div className="exhibit">
       <div className="exhibit-head">
         <Text p={[...p, "title"]} className="exhibit-title" single placeholder="Exhibit title" />
-        <Select p={[...p, "kind"]} options={["bar", "stacked_bar", "line", "table"]} />
+        <Select p={[...p, "kind"]} options={["bar", "stacked_bar", "line", "table"]} labels={{ bar: "Bar chart", stacked_bar: "Stacked bar chart", line: "Line chart", table: "Table" }} tip="How this exhibit is drawn. Changing it redraws the same data." />
         {!locked && <RemoveBtn onClick={onRemove} label="Remove exhibit" />}
       </div>
       <div className="exhibit-meta">

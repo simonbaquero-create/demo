@@ -747,3 +747,7 @@ sup.cite[data-tip]:hover::after, sup.cite[data-tip]:focus-visible::after { trans
 .ed-rich:focus-visible { outline: 2px solid var(--edit-line); outline-offset: 1px; }
 .sources-list { margin-top: 12px; }
 .sources-list ol { margin: 6px 0 0; padding-left: 22px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+.tip-wrap { display: inline-block; }
+.conf.tip { padding: 2px 10px; }
+.hq-score .tip { border-bottom: 1px dotted var(--muted); }

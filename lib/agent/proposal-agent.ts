@@ -51,6 +51,8 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
   ];
   const methods = reference("synthesis-methods.md");
   if (methods) lines.push("", "references/synthesis-methods.md (apply it to the issue tree, evidence scores, estimates, conclusions and executive summary):", methods);
+  const writing = reference("writing-standard.md");
+  if (writing) lines.push("", "references/writing-standard.md (the proposal is shown to the consultant's client with minimal edits; follow it for every heading, hypothesis, citation and row):", writing);
   const charts = reference("chart-rules.md");
   if (charts) lines.push("", "references/chart-rules.md (apply it to every exhibit and suggested exhibit; exhibits are checked against it in code):", charts);
 

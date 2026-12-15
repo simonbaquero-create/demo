@@ -157,9 +157,9 @@ export function Num({ p, onSet }: { p: Path; onSet?: (n: number) => void }) {
   );
 }
 
-export function Select({ p, options, labels }: { p: Path; options: readonly string[]; labels?: Record<string, string> }) {
+export function Select({ p, options, labels, tip }: { p: Path; options: readonly string[]; labels?: Record<string, string>; tip?: string }) {
   const { draft, update, edited, locked } = useEd();
-  return (
+  const el = (
     <select
       className={`ed ed-select ${isEdited(edited, p) ? "is-edited" : ""}`}
       value={String(getIn(draft, p) ?? "")}
@@ -171,6 +171,7 @@ export function Select({ p, options, labels }: { p: Path; options: readonly stri
       ))}
     </select>
   );
+  return tip ? <span className="tip tip-wrap" data-tip={tip}>{el}</span> : el;
 }
 
 export function Check({ p, label }: { p: Path; label: string }) {
@@ -254,7 +255,7 @@ export type Col =
   | { key: string; label: string; kind: "text"; width?: string }
   | { key: string; label: string; kind: "rich"; width?: string }
   | { key: string; label: string; kind: "num"; width?: string }
-  | { key: string; label: string; kind: "select"; options: readonly string[]; labels?: Record<string, string>; width?: string }
+  | { key: string; label: string; kind: "select"; options: readonly string[]; labels?: Record<string, string>; tip?: string; width?: string }
   | { key: string; label: string; kind: "bool"; width?: string }
   | { key: string; label: string; kind: "yesno"; yes: string; no: string; width?: string }
   | { key: string; label: string; kind: "csv"; width?: string };
@@ -282,7 +283,7 @@ export function RowTable({
           <tr>
             {cols.map((c) => (
               <th key={c.key} style={c.width ? { width: c.width } : undefined}>
-                {c.label}
+                {c.kind === "select" && c.tip ? <Tip label={c.label} tip={c.tip} /> : c.label}
               </th>
             ))}
             {!locked && <th className="col-x" />}
@@ -298,7 +299,7 @@ export function RowTable({
                     {c.kind === "text" && <Text p={cp} />}
                     {c.kind === "rich" && <RichText p={cp} />}
                     {c.kind === "num" && <Num p={cp} onSet={onCell ? (n) => onCell(i, c.key, n) || update(cp, n) : undefined} />}
-                    {c.kind === "select" && <Select p={cp} options={c.options} labels={c.labels} />}
+                    {c.kind === "select" && <Select p={cp} options={c.options} labels={c.labels} tip={c.tip} />}
                     {c.kind === "bool" && <Check p={cp} label={c.label} />}
                     {c.kind === "yesno" && <YesNo p={cp} yes={c.yes} no={c.no} />}
                     {c.kind === "csv" && <Csv p={cp} />}
