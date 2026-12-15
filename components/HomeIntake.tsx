@@ -146,12 +146,12 @@ export function HomeIntake() {
             placeholder="Describe your client's request: what they need to decide, and for which market. Arches drafts your proposal from it."
             aria-label="Your client's request"
             autoFocus
-            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(draft.trim()); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (draft.trim()) send(draft.trim()); } }}
           />
           <div className="home-actions">
-            <span className="muted small">Ctrl + Enter to start</span>
+            <span className="muted small">Enter to start · Shift + Enter for a new line</span>
             <span className="spacer" />
-            <button type="submit" className="btn btn-accent" disabled={busy || draft.trim().length < 5}>
+            <button type="submit" className="btn btn-accent" disabled={busy || !draft.trim()}>
               {busy ? "Reading…" : "Start"}
             </button>
           </div>
