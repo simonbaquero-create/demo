@@ -34,6 +34,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
   const [view, setView] = useState<"doc" | "slides">("doc");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Proposal | null>(draft);
+  const saveError = useRef("");
   const abort = useRef<AbortController | null>(null);
 
   const edits = useMemo(() => (state && draft ? diffLeaves(state.model_version, draft) : []), [state, draft]);
@@ -51,7 +52,13 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ proposal: body }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        const info = (await res.json().catch(() => ({}))) as { error?: string; issues?: { path?: (string | number)[]; message?: string }[] };
+        const first = info.issues?.[0];
+        saveError.current = [info.error, first ? `${(first.path ?? []).join(".")}: ${first.message}` : ""].filter(Boolean).join(" ") || `status ${res.status}`;
+        throw new Error(saveError.current);
+      }
+      saveError.current = "";
       const data = (await res.json()) as { checks: CheckResult };
       setChecks(data.checks);
       if (latest.current === body) setSave("saved");
@@ -168,7 +175,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
   const last = state.history.at(-1);
 
   return (
-    <ProposalCtx.Provider value={{ projectId, flush: persist }}>
+    <ProposalCtx.Provider value={{ projectId, flush: persist, lastError: () => saveError.current }}>
     <Ed.Provider value={{ draft, update, edited, locked }}>
       <div className="pwork">
         <nav className="poutline" aria-label="Proposal sections">

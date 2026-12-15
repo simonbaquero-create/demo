@@ -8,7 +8,7 @@ import type { Exhibit } from "@/lib/schemas/proposal";
 import { getIn, Num, RemoveBtn, Select, Text, useEd } from "./fields";
 
 /** Lets an exhibit reach its project and flush pending edits before asking Arches to redraw it. */
-export const ProposalCtx = createContext<{ projectId: string; flush: () => Promise<boolean> } | null>(null);
+export const ProposalCtx = createContext<{ projectId: string; flush: () => Promise<boolean>; lastError: () => string } | null>(null);
 
 type RedrawEvent =
   | { type: "progress"; label: string }
@@ -100,10 +100,25 @@ function RedrawBox({ p, q, index }: { p: Path; q: number; index: number }) {
 const PALETTE = ["#0061a6", "#0b5560", "#b0670a", "#8fb8d8", "#7a8794", "#5c3d8f"];
 
 /** Live chart preview from the exhibit's (editable) data. */
+/** A draft frame with no figures yet: say plainly that data is missing, what is missing and how confident the hypothesis is. */
+function EmptyExhibit({ e }: { e: Exhibit }) {
+  const { draft } = useEd();
+  const qs = (draft as import("@/lib/schemas/proposal").Proposal).hypotheses.questions;
+  const owner = qs.find((q) => q.exhibits.includes(e));
+  return (
+    <div className="exhibit-empty" role="note">
+      <strong>Draft frame: figures to come</strong>
+      {e.note && <span>{e.note}</span>}
+      {owner && <span className="muted small">Confidence in {owner.id}: {owner.confidence} (evidence {owner.evidence_score}/5). Open data gaps are listed under Gaps to close.</span>}
+      <span className="muted small">Add categories and a series below to draw it, or describe the chart and press Redraw.</span>
+    </div>
+  );
+}
+
 export function ExhibitChart({ e }: { e: Exhibit }) {
   const W = 560, H = 220, L = 40, B = 28, T = 16;
   const n = e.categories.length;
-  if (!n || !e.series.length) return <p className="muted small">Add categories and a series to see the chart.</p>;
+  if (!n || !e.series.length) return <EmptyExhibit e={e} />;
   const vals = (s: Exhibit["series"][number]) => e.categories.map((_, i) => s.values[i] ?? 0);
   const stacks = e.categories.map((_, i) => e.series.reduce((t, s) => t + Math.max(0, s.values[i] ?? 0), 0));
   const max = Math.max(1, ...(e.kind === "stacked_bar" ? stacks : e.series.flatMap(vals)));
@@ -203,7 +218,7 @@ export function SuggestedExhibits({ q }: { q: number }) {
   const [busy, setBusy] = useState<number | null>(null);
   const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
-  if (!list.length || !ctx) return null;
+  if ((!list.length && !error) || !ctx) return null;
 
   async function add(i: number) {
     if (!ctx) return;
@@ -219,9 +234,18 @@ export function SuggestedExhibits({ q }: { q: number }) {
       ]);
       update([...base, "exhibit_suggestions"], list.filter((_, j) => j !== i));
       if (s.data_status !== "ready" && s.missing) {
-        update(["gaps"], [...proposal.gaps, { section: "hypotheses", q_id: question.id, gap: s.missing, why_it_matters: `Needed to show "${s.title}" (${question.id})`, who_could_answer: "" }]);
+        update(["gaps"], [...proposal.gaps, {
+          section: "hypotheses", q_id: question.id, gap: s.missing,
+          why_it_matters: `Needed to show "${s.title}" (${question.id})`, who_could_answer: "",
+          relevance: s.data_status === "needs_experts" ? "High" : "Med",
+          online_data: s.data_status === "needs_experts" ? "none" : "thin",
+        }]);
       }
-      if (!(await ctx.flush())) throw new Error("Couldn't save before building the exhibit.");
+      const saved = await ctx.flush();
+      if (!saved) {
+        setError(`Added as a draft frame. Couldn't save it yet${ctx.lastError() ? ` (${ctx.lastError()})` : ""}; it will retry as you edit.`);
+        return;
+      }
       const request =
         s.data_status === "needs_experts"
           ? `Build "${s.title}" as a ${s.kind} to support ${question.id} (${question.hypothesis}). It argues: ${s.argues}. Build the structure only (labels, columns, series names) with empty values; don't invent numbers. In note, say what experts must fill: ${s.missing}.`
@@ -229,7 +253,8 @@ export function SuggestedExhibits({ q }: { q: number }) {
       const r = await requestRedraw(ctx.projectId, q, index, request, setStep);
       update([...base, "exhibits", index], r.exhibit);
     } catch (err) {
-      setError((err as Error).message);
+      // The frame is already in the draft, so a failed build never loses it: a draft with its gaps and confidence shown is fine.
+      setError(`Added as a draft frame; the automatic build didn't finish (${(err as Error).message}). Fill it in, or describe the chart below and press Redraw.`);
     } finally {
       setBusy(null);
     }
@@ -237,8 +262,8 @@ export function SuggestedExhibits({ q }: { q: number }) {
 
   return (
     <div className="suggested">
-      <h4 className="sub-title">More exhibits that could prove it</h4>
-      <p className="muted small">Pick what will convince your client. Exhibits that need experts are added as a frame and listed as gaps.</p>
+      {list.length > 0 && <h4 className="sub-title">More exhibits that could prove it</h4>}
+      {list.length > 0 && <p className="muted small">Pick what will convince your client. Exhibits that need experts are added as a frame and listed as gaps.</p>}
       <ul className="suggested-list">
         {list.map((s, i) => (
           <li key={`${s.title}-${i}`} className="suggested-item reveal" style={{ "--i": i } as React.CSSProperties}>
