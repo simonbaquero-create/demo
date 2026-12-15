@@ -204,6 +204,12 @@ export function HomeIntake() {
             </button>
           </div>
         ) : null}
+        {!busy && stage === "asking" && turn?.next_question && !turn.next_question.options.length ? (
+          <div className="choices">
+            <p className="choices-hint">Type your answer below, or skip this one.</p>
+            <button type="button" className="chip choice skip" onClick={() => send("Skip this one, I'd rather not say.")}>Skip this question</button>
+          </div>
+        ) : null}
         {!busy && stage === "confirming" ? (
           <div className="choices confirm-step">
             {(turn?.open_points ?? []).length > 0 && (

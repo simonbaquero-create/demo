@@ -31,9 +31,8 @@ export const IntakeTurn = z.object({
       text: z.string().describe("One short question to the consultant, tied to what they just said"),
       options: z
         .array(z.string())
-        .min(2)
         .max(4)
-        .describe("3-4 one-click answers specific to this case (use your searches); most likely first; no 'Other' (a text box is always shown)"),
+        .describe("3-4 MECE one-click answers specific to this case (use your searches); most likely first; no 'Other' (a text box is always shown). Empty for facts only the consultant knows (company name, team, role)"),
     })
     .nullable()
     .describe("null when you understand the client's request well enough, or when confirming"),
