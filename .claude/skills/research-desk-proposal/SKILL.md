@@ -65,18 +65,21 @@ A **brief** introduction to the product and the market. It is **not specific to 
   - recent news (dated).
   Each fact has a source and an access date.
 
-### 2. Our understanding (Public + Arches)
+### 2. Our understanding
 
-Fill this from the intake brief, plus public information on the client's company where relevant.
+This section is what the client reads first, so it must sound like the consultant talking to them: "this is how we understand your situation". Fill it from the intake brief, plus public information on the client's company where relevant.
 
-- **Rows:**
-  - who the client is;
-  - what decision is at stake, and by when;
-  - scope (geography, segment, time frame);
-  - constraints (budget, deadline, sensitivities).
-- **Wording.** Use the terms from the intake. Keep the client anonymous if the intake says so.
-- **Missing items** are listed as Gap, never invented.
-- **why_us** (optional): 2–4 short "Why [the consultant's firm]" points. Keep them generic, start each with "SAMPLE:", and leave the list empty if nothing fits. The screen shows them beside the client situation, mirroring a consulting proposal's first page: the client's situation on the left, "Why us" on the right.
+- **Headline and so-what:** one sentence that plays back the client's situation and what they need to decide, written to them ("You are deciding whether to enter Vietnam's cobot market by Q3...").
+- **Rows:** a short table of statements written to the client, one per row. Use these topics, in this order, and skip a topic only if nothing is known and nothing needs asking:
+  - **Your objective**: what they want to achieve;
+  - **The decision ahead of you**, and by when;
+  - **Scope**: geography, segment, time frame;
+  - **Where you stand today**: their current position, from the intake and public information;
+  - **Constraints and timing**: budget, deadline, sensitivities, only if they shared them.
+- **Wording.** Write every value to the client ("you / your"), in plain sentences, using their own terms from the intake. Never use internal words such as "intake", "unconfirmed", "not disclosed", "gap" or "from the brief". Keep the client anonymous if the intake says so.
+- **Basis** per row: `from_intake` (what they told us), `public` (public information) or `gap` (to confirm with them).
+- **Things to confirm.** Do not invent missing facts, and do not write "Not shared". Add a `gap` row whose value is a polite question to the client, for example "Could you share your current revenue in Vietnam?". The screen shows it as "To confirm with you", which is normal in a proposal's first page.
+- **why_us** (optional): 2–4 short "Why [the consultant's firm]" points. Keep them generic, start each with "SAMPLE:", and leave the list empty if nothing fits. The screen shows them beside the situation, mirroring a consulting proposal's first page: your situation on the left, "Why us" on the right.
 
 ### 3. Initial hypotheses (the core)
 

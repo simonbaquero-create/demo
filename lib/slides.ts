@@ -58,7 +58,7 @@ export function proposalToSlides(p: Proposal, opts: { client?: string; date?: st
     section: "2. Our understanding",
     title: cs.heading,
     subtitle: cs.so_what,
-    left: { heading: "Your situation", table: { columns: ["", ""], rows: cs.rows.filter((r) => r.status !== "gap").map((r) => [r.label, r.value]) } },
+    left: { heading: "Your situation", table: { columns: ["", ""], rows: [...cs.rows.filter((r) => r.status !== "gap"), ...cs.rows.filter((r) => r.status === "gap")].map((r) => [r.status === "gap" ? `To confirm: ${r.label}` : r.label, r.value]) } },
     right: cs.why_us?.length ? { heading: "Why us", bullets: cs.why_us } : undefined,
   });
 

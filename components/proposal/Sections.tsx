@@ -340,20 +340,23 @@ const BODIES: Record<Key, () => React.ReactNode> = {
   client_situation: () => (
     <div className="understanding">
       <div>
-        <h4 className="sub-title">Your client&apos;s situation</h4>
+        <h4 className="sub-title">Your situation</h4>
         <RowTable
           p={["client_situation", "rows"]}
           cols={[
-            { key: "label", label: "Item", kind: "text", width: "34%" },
-            { key: "value", label: "What we know", kind: "text", width: "46%" },
-            { key: "status", label: "From", kind: "select", options: ["from_intake", "public", "gap"], width: "120px" },
+            { key: "label", label: "Topic", kind: "text", width: "30%" },
+            { key: "value", label: "Our understanding", kind: "text", width: "50%" },
+            {
+              key: "status", label: "Basis", kind: "select", options: ["from_intake", "public", "gap"], width: "150px",
+              labels: { from_intake: "What you told us", public: "Public information", gap: "To confirm with you" },
+            },
           ]}
           blank={{ label: "", value: "", status: "gap" }}
         />
       </div>
       <aside className="why-us">
-        <h4 className="sub-title">Why your firm <span className="muted small">(optional)</span></h4>
-        <p className="muted small">Your value proposition for this client. Leave it empty or rewrite the sample points.</p>
+        <h4 className="sub-title">Why us</h4>
+        <p className="muted small">Replace the sample points with your firm&apos;s own, or clear them.</p>
         <TextList p={["client_situation", "why_us"]} addLabel="Add point" />
       </aside>
     </div>

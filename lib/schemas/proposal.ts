@@ -83,9 +83,9 @@ export const Proposal = z.object({
     ...SectionBase,
     rows: z.array(
       z.object({
-        label: z.string(),
-        value: z.string(),
-        status: z.enum(["from_intake", "public", "gap"]),
+        label: z.string().describe("Topic, e.g. 'Your objective', 'The decision ahead of you', 'Scope', 'Where you stand today'"),
+        value: z.string().describe("A plain sentence written to the client ('you/your'); for status gap, a polite question to the client; never 'not shared' or internal words"),
+        status: z.enum(["from_intake", "public", "gap"]).describe("from_intake = what they told us; public = public information; gap = to confirm with them"),
       }),
     ),
     why_us: z

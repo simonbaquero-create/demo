@@ -646,10 +646,12 @@ textarea.ed { overflow-y: hidden; min-height: 1.6em; }
 .yesno.is-yes { color: #1e6e46; }
 .yesno.is-no { color: var(--warn-ink); }
 /* Our understanding: client situation left, Why us right (consulting proposal first page) */
-.understanding { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.understanding { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .understanding .sub-title { margin-top: 0; }
-.why-us { border-left: 1px solid var(--line); padding-left: 20px; display: grid; gap: 4px; }
-@media (max-width: 860px) { .understanding { grid-template-columns: 1fr; } .why-us { border-left: 0; padding-left: 0; } }
+.why-us { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 4px; }
+.understanding td:first-child { overflow-wrap: normal; word-break: normal; }
+@media (min-width: 1700px) { .understanding { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; } .why-us { border-top: 0; padding-top: 0; border-left: 1px solid var(--line); padding-left: 20px; } }
+
 /* Screening questions and one-click expert feedback */
 .gm-screen summary { cursor: pointer; font-size: 11px; color: var(--edit-line); margin-top: 4px; }
 .gm-screen .ed-list { margin-top: 4px; }

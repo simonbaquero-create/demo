@@ -23,7 +23,7 @@ export const sampleProposal: Proposal = {
   },
   client_situation: {
     tag: "Gap", heading: "What we know about you", so_what: "You sell via one partner today.",
-    rows: [{ label: "Current channel", value: "Partner sales", status: "from_intake" }, { label: "Revenue in Vietnam", value: "Not shared", status: "gap" }],
+    rows: [{ label: "Where you stand today", value: "You sell through one partner today.", status: "from_intake" }, { label: "Revenue in Vietnam", value: "Could you share your current revenue in Vietnam?", status: "gap" }],
     why_us: ["SAMPLE: Market-entry work for industrial equipment makers in Southeast Asia", "SAMPLE: Access to plant managers and integrators through our network"],
   },
   hypotheses: {

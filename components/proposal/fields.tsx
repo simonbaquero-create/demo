@@ -103,7 +103,7 @@ export function Num({ p, onSet }: { p: Path; onSet?: (n: number) => void }) {
   );
 }
 
-export function Select({ p, options }: { p: Path; options: readonly string[] }) {
+export function Select({ p, options, labels }: { p: Path; options: readonly string[]; labels?: Record<string, string> }) {
   const { draft, update, edited, locked } = useEd();
   return (
     <select
@@ -113,7 +113,7 @@ export function Select({ p, options }: { p: Path; options: readonly string[] }) 
       onChange={(e) => update(p, e.target.value)}
     >
       {options.map((o) => (
-        <option key={o}>{o}</option>
+        <option key={o} value={o}>{labels?.[o] ?? o}</option>
       ))}
     </select>
   );
@@ -199,7 +199,7 @@ export function RemoveBtn({ onClick, label = "Remove" }: { onClick: () => void; 
 export type Col =
   | { key: string; label: string; kind: "text"; width?: string }
   | { key: string; label: string; kind: "num"; width?: string }
-  | { key: string; label: string; kind: "select"; options: readonly string[]; width?: string }
+  | { key: string; label: string; kind: "select"; options: readonly string[]; labels?: Record<string, string>; width?: string }
   | { key: string; label: string; kind: "bool"; width?: string }
   | { key: string; label: string; kind: "yesno"; yes: string; no: string; width?: string }
   | { key: string; label: string; kind: "csv"; width?: string };
@@ -242,7 +242,7 @@ export function RowTable({
                   <td key={c.key}>
                     {c.kind === "text" && <Text p={cp} />}
                     {c.kind === "num" && <Num p={cp} onSet={onCell ? (n) => onCell(i, c.key, n) || update(cp, n) : undefined} />}
-                    {c.kind === "select" && <Select p={cp} options={c.options} />}
+                    {c.kind === "select" && <Select p={cp} options={c.options} labels={c.labels} />}
                     {c.kind === "bool" && <Check p={cp} label={c.label} />}
                     {c.kind === "yesno" && <YesNo p={cp} yes={c.yes} no={c.no} />}
                     {c.kind === "csv" && <Csv p={cp} />}
