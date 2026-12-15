@@ -6,6 +6,7 @@ export interface CheckResult {
   problems: string[];
 }
 
+const CITED = /\[[^\]]*[A-Za-z][^\]]*\]/;
 const CONTACT = /(https?:\/\/|www\.|linkedin\.com|@[a-z0-9-]+\.[a-z]{2,}|\+?\d[\d\s().-]{8,}\d)/i;
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, Math.abs(b) * 0.001);
 
@@ -51,6 +52,16 @@ export function checkProposal(p: Proposal): CheckResult {
   ];
   for (const [where, text] of headlines) {
     if (about.test(text)) problems.push(`${where} talks about "the client". Address them directly ("you / your") so it can be shown as is.`);
+  }
+
+  // Hypotheses read as confident so-what statements: no self-labelling, hedging or sources in the sentence.
+  for (const q of p.hypotheses.questions) {
+    const h = q.hypothesis;
+    if (/\bhypothes[ie]s\b|\bwe (expect|believe|think)\b|\bis (likely|expected) to\b/i.test(h)) {
+      problems.push(`${q.id}'s headline says it is a hypothesis or hedges ("we expect", "likely"). State the answer and its so-what directly; confidence is shown separately.`);
+    }
+    if (CITED.test(h)) problems.push(`${q.id}'s headline contains a source. Move sources to the evidence line.`);
+    if (h.split(/(?<=[.!?])\s+/).filter(Boolean).length > 2) problems.push(`${q.id}'s headline is longer than two sentences. Keep it to the answer and its so-what; put detail in the evidence.`);
   }
 
   const qs = p.hypotheses.questions;

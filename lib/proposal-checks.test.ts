@@ -49,3 +49,12 @@ test("synthesis rules: score vs confidence, triangulation, storyline, MECE count
   assert.match(out, /4–7 lines/);
   assert.match(out, /Use 2–5 key questions/);
 });
+
+test("flags hypotheses that label or hedge themselves, or cite sources in the headline", async () => {
+  const { checkProposal } = await import("./proposal-checks");
+  const { sampleProposal } = await import("./fixtures/sample-proposal");
+  const p = structuredClone(sampleProposal);
+  p.hypotheses.questions[0].hypothesis = "We expect about 20 assets, which is a hypothesis. Nxera is one [Nxera, 2025]. Another sentence. And a third.";
+  const msgs = checkProposal(p).problems.filter((m) => m.startsWith("Q1's headline"));
+  assert.equal(msgs.length, 3);
+});

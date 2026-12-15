@@ -101,7 +101,7 @@ export const Proposal = z.object({
         id: z.string().describe("Q1, Q2…"),
         question: z.string().describe("A key question tied directly to the client's decision"),
         issue_type: z.enum(["numbers", "regulation", "judgement"]),
-        hypothesis: z.string().describe("The answer we expect, stated as a so-what for the client"),
+        hypothesis: z.string().describe("A confident 1-2 sentence so-what statement written to the client ('you/your'): the answer, then what it means for them. Never labelled as a hypothesis, no 'we expect/likely', no sources, company examples or caveats (those go in evidence, cannot_say, to_validate)"),
         sub_questions: z.array(
           z.object({
             id: z.string().describe("Q1.1, Q1.2…"),

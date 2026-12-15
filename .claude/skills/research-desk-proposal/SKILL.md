@@ -93,7 +93,12 @@ For each question (Q1, Q2…):
 
 - **question:** tied directly to the client's decision.
 - **issue_type:** numbers, regulation or judgement.
-- **hypothesis:** the answer you expect, stated as a so-what for the client. A hypothesis is expected even when the evidence is thin.
+- **hypothesis:** the answer you expect, written as a confident consulting **so-what statement** the client can read as the headline of this question. A hypothesis is expected even when the evidence is thin.
+  - **One or two sentences**: first the answer, then what it means for them ("so what"). Active voice, plain words, written to the client ("you / your").
+  - **Never label it.** Do not write "hypothesis", "we expect", "we believe", "is likely", "should be" or "which is a hypothesis". How sure we are is shown separately by the confidence and evidence score, so the sentence itself states the point directly. Where a figure is uncertain, give a range ("about 15–30 assets").
+  - **No evidence, sources, company examples or caveats in it.** Those go in `evidence` (with [source] citations), `cannot_say` and `to_validate`. Do not use "the client".
+  - Not: "We expect a pool of about 15–30 approachable assets, which is a hypothesis. They would come mainly from rights handed back by partners (for example Nxera's NXE'149) and from mid-size pharma pruning pipelines. That would let the client screen a manageable long list rather than the whole of Japan."
+  - Instead: "Japan holds about 15–30 assets you can realistically approach, so you can screen a short, manageable list instead of the whole market."
 - **sub_questions:** split until one kind of source can answer each one, with "what would answer it" (for example "Interview: …" or "Desk: …").
 - **evidence:** what public data shows so far, with sources. **Cite in square brackets right after the figure or claim, source and year only** ("Sales reached JPY 11.7tn [IQVIA, 2025]"). Never name sources in running text and never put several long source names in one sentence. The screen turns each bracket into a small numbered mark with the source on hover, so keep the sentence readable without it. Use the same wording each time you cite the same source. Do the same in an estimate's `method` and `inputs`: "JPY 11.7tn [IQVIA, 2025] × 18.7% [Mordor, 2025]".
 - **evidence_score** (0–5) and **confidence:** from the synthesis-methods §2 table. 4–5 is High, 3 is Med, 1–2 is Low.
