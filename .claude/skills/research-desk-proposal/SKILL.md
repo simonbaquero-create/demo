@@ -156,7 +156,10 @@ Leave out items only the client can answer, such as their budget; those stay as 
 
 ## Writing rules (from the ES proposal standard)
 
-- Headlines are so-what messages with the client's benefit as the subject.
+- **Client-ready wording.** The consultant will show this to their client with minimal edits, so every heading, so-what, question, hypothesis, exhibit title and summary line is written the way the consultant would say it to the client in the room: address the client as "you / your" (or by name if the intake gives it), and use "we" for the consultant's firm. Never write about "the client" or "its/their" client. Headlines are so-what messages with the client's benefit as the subject, short (about 15 words or fewer), and state the answer or the deliverable, not the need.
+  - Not: "The client needs a ranked shortlist of Japanese assets that serve both its Japan business and its pipeline gaps."
+  - Instead: "A ranked shortlist of Japanese assets that fit both your Japan business and your pipeline gaps." or "We will rank Japanese assets by fit with your Japan business and pipeline gaps."
+  - Third-person is fine inside neutral rows of facts (for example a table cell naming the client's company), never in titles or messages.
 - One point per section. Merge thin sections rather than padding them.
 - Use the client's terms consistently across sections.
 - Use real company names, people and figures only with a source. Otherwise describe by role or business type.

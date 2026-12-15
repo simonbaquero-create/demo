@@ -46,7 +46,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     `You are running inside Arches Research Desk. The user is a consultant drafting a proposal to their own client. Today is ${today}; use it as the access date for anything you look up.`,
     "Start by calling get_intake_brief: it is what the consultant told us about their client's request. Don't re-ask it; list anything missing as Gap.",
     "Arches primary data (EKB transcripts, past screening answers) is not connected in this app yet. Don't claim Arches data; tag sections by the sources you actually used.",
-    "Write the proposal in the consultant's voice to their client. Don't pitch Arches or expert calls inside it; put every open question in the gaps list, which the next screen turns into proposed expert calls.",
+    "Write the proposal in the consultant's voice to their client, ready to show them with minimal edits: titles, so-whats, questions and hypotheses address the client as 'you/your' (never 'the client'), and are short and state the answer or deliverable. Don't pitch Arches or expert calls inside it; put every open question in the gaps list, which the next screen turns into proposed expert calls.",
     "Return the whole proposal through the structured output.",
   ];
   const methods = reference("synthesis-methods.md");

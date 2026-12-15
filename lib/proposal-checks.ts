@@ -35,6 +35,24 @@ export function checkProposal(p: Proposal): CheckResult {
   if (p.team_fees.tag !== "Your team") problems.push('Team & fees must be tagged "Your team".');
   if (!/sample/i.test(p.team_fees.heading + p.team_fees.so_what)) problems.push("Team & fees is not visibly marked SAMPLE.");
 
+  // Client-ready wording: headlines address the client, they don't describe "the client".
+  const about = /\b(the|its|their) client\b/i;
+  const headlines: [string, string][] = [
+    ...(["background", "client_situation", "hypotheses", "approach", "team_fees"] as const).flatMap((k) => [
+      [`Section "${p[k].heading}" heading`, p[k].heading] as [string, string],
+      [`Section "${p[k].heading}" message`, p[k].so_what] as [string, string],
+    ]),
+    ...p.hypotheses.questions.flatMap((q) => [
+      [`Question ${q.id}`, q.question] as [string, string],
+      [`Hypothesis ${q.id}`, q.hypothesis] as [string, string],
+      ...q.exhibits.map((e) => [`Exhibit "${e.title}" title`, e.title] as [string, string]),
+    ]),
+    ...p.executive_summary.map((l, i) => [`Summary line ${i + 1}`, l] as [string, string]),
+  ];
+  for (const [where, text] of headlines) {
+    if (about.test(text)) problems.push(`${where} talks about "the client". Address them directly ("you / your") so it can be shown as is.`);
+  }
+
   const qs = p.hypotheses.questions;
   const fromScore = (n: number) => (n >= 4 ? "High" : n === 3 ? "Med" : "Low");
 

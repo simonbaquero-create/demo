@@ -22,18 +22,18 @@ export const sampleProposal: Proposal = {
     ],
   },
   client_situation: {
-    tag: "Gap", heading: "What we know about the client", so_what: "The client sells via one partner today.",
+    tag: "Gap", heading: "What we know about you", so_what: "You sell via one partner today.",
     rows: [{ label: "Current channel", value: "Partner sales", status: "from_intake" }, { label: "Revenue in Vietnam", value: "Not shared", status: "gap" }],
     why_us: ["SAMPLE: Market-entry work for industrial equipment makers in Southeast Asia", "SAMPLE: Access to plant managers and integrators through our network"],
   },
   hypotheses: {
     tag: "Public + Arches", heading: "Two questions decide where to enter",
-    so_what: "If food & packaging leads demand and integrators decide wins, the client should enter food & packaging through integrators.",
+    so_what: "If food & packaging leads demand and integrators decide wins, you should enter food & packaging through integrators.",
     mece_cut: "Where demand is (segment) → how buyers choose (channel)",
     questions: [
       {
-        id: "Q1", question: "Which segment should the client enter first?", issue_type: "numbers",
-        hypothesis: "Food & packaging leads cobot demand, so the client should start there.",
+        id: "Q1", question: "Which segment should you enter first?", issue_type: "numbers",
+        hypothesis: "Food & packaging leads cobot demand, so you should start there.",
         sub_questions: [{ id: "Q1.1", text: "How many cobots does each segment buy?", answer_criterion: "Desk: installations by end user; Interview: cobot share by segment" }],
         evidence: "IFR shows installations rising to about 3,800 in 2023; export data points to food & packaging growth.",
         evidence_score: 3, confidence: "Med",
