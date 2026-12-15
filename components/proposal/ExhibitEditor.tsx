@@ -235,7 +235,7 @@ export function SuggestedExhibits({ q }: { q: number }) {
       update([...base, "exhibit_suggestions"], list.filter((_, j) => j !== i));
       if (s.data_status !== "ready" && s.missing) {
         update(["gaps"], [...proposal.gaps, {
-          section: "hypotheses", q_id: question.id, gap: s.missing,
+          section: "hypotheses", q_id: question.id, sub_id: "", gap: s.missing,
           why_it_matters: `Needed to show "${s.title}" (${question.id})`, who_could_answer: "",
           relevance: s.data_status === "needs_experts" ? "High" : "Med",
           online_data: s.data_status === "needs_experts" ? "none" : "thin",

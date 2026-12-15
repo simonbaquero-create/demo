@@ -178,7 +178,8 @@ export const Proposal = z.object({
     .array(
       z.object({
         section: z.enum(["background", "client_situation", "hypotheses", "approach", "team_fees"]),
-        q_id: z.string().describe("The question it belongs to (Q1…), or empty"),
+        q_id: z.string().describe("The question it belongs to (Q1…), or empty only for gaps that fit no question"),
+        sub_id: z.string().default("").describe("The sub-question it belongs to (e.g. Q1.2) when it closes one specifically, otherwise empty"),
         gap: z.string().describe("What is missing or unverified, stated precisely"),
         why_it_matters: z.string().describe("What the proposal can't say until this is closed"),
         who_could_answer: z.string().describe("Kind of person, by role and industry; never a named person"),

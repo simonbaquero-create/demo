@@ -123,6 +123,10 @@ Nothing reaches experts automatically.
 - Each expert has one-click **More like this** / **Not relevant** buttons. **Search again with my feedback** re-runs the Crustdata search toward the ones you liked and away from the ones you didn't.
 - Each expert profile carries 2–3 **screening questions** specific to the proposal, editable under the profile.
 
+## Gaps sit next to the evidence
+
+Each gap is shown and edited inside the question it belongs to, under the sub-question it would answer (`sub_id`), or at the end of the question (`q_id`). Sub-questions are always visible. The "Gaps to close before you send" section is an overview with jump links; only gaps that fit no question are edited there. The next screen still receives the full ranked list.
+
 ## Writing standard (client-ready text)
 
 The proposal is shown to the consultant's own client with minimal edits, so all text follows `.claude/skills/research-desk-proposal/references/writing-standard.md`: it speaks to the client as "you", titles state the answer, each hypothesis is a confident one- or two-sentence so-what with no "hypothesis" label, hedging, sources or examples, and sources are cited as `[Source, year]` (shown as numbered hover marks). The proposal agent receives that file with every run, and `lib/proposal-checks.ts` flags breaches in the check list.

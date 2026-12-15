@@ -150,7 +150,8 @@ After the sections, list every gap in the draft. Each gap has four parts:
 - **who_could_answer**: the kind of person who would know, by role and industry (for example "Former sales manager at a cobot integrator in southern Vietnam"). Never a named person.
 - **relevance**: High, Med or Low, for how much the client's decision depends on closing it.
 - **online_data**: none, thin or some, for how much usable public data your searches found.
-- **q_id**: the question it belongs to.
+- **q_id**: the question it belongs to. Always set it for gaps in the hypotheses; the screen shows each gap inside that question, next to its evidence.
+- **sub_id**: the sub-question it belongs to (for example "Q1.2") when closing it would answer one specific sub-question; otherwise empty. The screen shows the gap directly under that sub-question, so attach each gap to the narrowest sub-question it fits.
 
 Order the gaps by priority. High relevance with little online data comes first, because that's where expert insights add the most. The app also sorts them this way.
 

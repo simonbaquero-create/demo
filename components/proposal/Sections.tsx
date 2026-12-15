@@ -206,6 +206,29 @@ function Hypotheses() {
               <Estimates q={i} />
             </div>
 
+            <div className="hq-subs">
+              <span className="hq-label">Sub-questions</span>
+              {q.sub_questions.map((sq, k) => (
+                <div key={k} className="sq">
+                  <div className="sq-head">
+                    <Text p={[...p, "sub_questions", k, "id"]} className="sq-id" single />
+                    <Text p={[...p, "sub_questions", k, "text"]} className="sq-text" placeholder="Sub-question" />
+                    {!locked && <RemoveBtn onClick={() => update([...p, "sub_questions"], q.sub_questions.filter((_, j) => j !== k))} label="Remove sub-question" />}
+                  </div>
+                  <label className="sq-criterion">
+                    <span className="muted small">What would answer it</span>
+                    <Text p={[...p, "sub_questions", k, "answer_criterion"]} placeholder="The evidence that settles it" />
+                  </label>
+                  <QuestionGaps q={q} subId={sq.id} />
+                </div>
+              ))}
+              {!locked && (
+                <button className="add-btn" onClick={() => update([...p, "sub_questions"], [...q.sub_questions, { id: `${q.id}.${q.sub_questions.length + 1}`, text: "", answer_criterion: "" }])}>
+                  + Add sub-question
+                </button>
+              )}
+            </div>
+
             <div className="hq-exhibits">
               {q.exhibits.map((_, k) => (
                 <ExhibitEditor key={k} p={[...p, "exhibits", k]} onRemove={() => update([...p, "exhibits"], q.exhibits.filter((__, j) => j !== k))} />
@@ -229,19 +252,8 @@ function Hypotheses() {
               </div>
             </div>
 
-            <details className="hq-subs">
-              <summary className="muted small">Sub-questions ({q.sub_questions.length})</summary>
-              <RowTable
-                p={[...p, "sub_questions"]}
-                cols={[
-                  { key: "id", label: "ID", kind: "text", width: "60px" },
-                  { key: "text", label: "Sub-question", kind: "text", width: "45%" },
-                  { key: "answer_criterion", label: "What would answer it", kind: "text", width: "45%" },
-                ]}
-                blank={{ id: `${q.id}.${q.sub_questions.length + 1}`, text: "", answer_criterion: "" }}
-                addLabel="Add sub-question"
-              />
-            </details>
+            <QuestionGaps q={q} />
+
           </article>
         );
       })}
@@ -388,36 +400,105 @@ const BODIES: Record<Key, () => React.ReactNode> = {
   team_fees: TeamFees,
 };
 
-/** Every open question in the draft. The next screen proposes how to close each one. */
+const RELEVANCE_LABELS = { High: "High relevance", Med: "Medium relevance", Low: "Low relevance" };
+const RELEVANCE_TIP = "How much your client's decision depends on closing this gap. High-relevance gaps are proposed first.";
+const ONLINE_LABELS = { none: "No public data", thin: "Thin public data", some: "Some public data" };
+const ONLINE_TIP = "How much usable public data exists on this today. Little or none means experts are the way to close it.";
+
+/** One gap, edited where it belongs: what is missing, why it matters, who would know, and how it ranks. */
+function GapItem({ i }: { i: number }) {
+  const { draft, update, locked } = useEd();
+  const gaps = (draft as Proposal).gaps;
+  const p: Path = ["gaps", i];
+  return (
+    <div className="gap-item">
+      <div className="gap-main">
+        <span className="gap-mark">Gap to close</span>
+        <Text p={[...p, "gap"]} className="gap-text" placeholder="What's missing" />
+        {!locked && <RemoveBtn onClick={() => update(["gaps"], gaps.filter((_, j) => j !== i))} label="Remove gap" />}
+      </div>
+      <div className="gap-detail">
+        <label><span className="muted small">Why it matters</span><Text p={[...p, "why_it_matters"]} placeholder="What we can't say until it is closed" /></label>
+        <label><span className="muted small">Who would know</span><Text p={[...p, "who_could_answer"]} placeholder="A role and industry, not a person" /></label>
+      </div>
+      <div className="gap-chips">
+        <Select p={[...p, "relevance"]} options={["High", "Med", "Low"]} labels={RELEVANCE_LABELS} tip={RELEVANCE_TIP} />
+        <Select p={[...p, "online_data"]} options={["none", "thin", "some"]} labels={ONLINE_LABELS} tip={ONLINE_TIP} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The gaps for one question (or one of its sub-questions), shown next to the evidence they relate to.
+ * Without subId: the question's own gaps, including any that name a sub-question that no longer exists.
+ */
+function QuestionGaps({ q, subId }: { q: Proposal["hypotheses"]["questions"][number]; subId?: string }) {
+  const { draft, update, locked } = useEd();
+  const gaps = (draft as Proposal).gaps;
+  const subIds = new Set(q.sub_questions.map((s) => s.id));
+  const mine = gaps
+    .map((g, i) => ({ g, i }))
+    .filter(({ g }) => g.q_id === q.id && (subId === undefined ? !g.sub_id || !subIds.has(g.sub_id) : g.sub_id === subId));
+  const add = () =>
+    update(["gaps"], [...gaps, { section: "hypotheses" as const, q_id: q.id, sub_id: subId ?? "", gap: "", why_it_matters: "", who_could_answer: "", relevance: "Med" as const, online_data: "thin" as const }]);
+  if (!mine.length && locked) return null;
+  return (
+    <div className={`hq-gaps ${subId === undefined ? "is-question" : "is-sub"}`}>
+      {subId === undefined && <span className="hq-label">Gaps to close for this question ({mine.length})</span>}
+      {mine.map(({ i }) => <GapItem key={i} i={i} />)}
+      {!locked && <button className="add-btn" onClick={add}>+ Add gap{subId === undefined ? "" : " for this sub-question"}</button>}
+    </div>
+  );
+}
+
+/** Overview of every gap at a glance, linking to where each one is edited. Gaps that fit no question are edited here. */
 export function GapsList() {
-  const { draft } = useEd();
-  const n = (draft as Proposal).gaps.length;
+  const { draft, locked } = useEd();
+  const proposal = draft as Proposal;
+  const gaps = proposal.gaps;
+  const ids = new Set(proposal.hypotheses.questions.map((q) => q.id));
+  const loose = gaps.map((g, i) => ({ g, i })).filter(({ g }) => !ids.has(g.q_id));
+  const rel = (r: string) => r.toLowerCase();
   return (
     <section id="sec-gaps" className="psec gaps reveal" style={{ "--i": 6 } as React.CSSProperties}>
       <header className="psec-head">
         <div className="psec-top">
           <h2 className="psec-num">Gaps to close before you send</h2>
-          <span className="stag stag-gap">{n} open</span>
+          <span className="stag stag-gap">{gaps.length} open</span>
         </div>
         <p className="gaps-copy">
-          Ranked: gaps your client's decision depends on most, with the least data online, come first. That&apos;s where expert insights add
-          the most. Edit, add or remove gaps; the next step checks each one again online and proposes how to close it.
+          Each gap is edited next to the question it belongs to. Here they are ranked: gaps your client&apos;s decision depends on most, with the
+          least data online, come first. The next step checks each one again online and proposes how to close it.
         </p>
       </header>
-      <RowTable
-        p={["gaps"]}
-        cols={[
-          { key: "q_id", label: "Q", kind: "text", width: "48px" },
-          { key: "gap", label: "What's missing", kind: "text", width: "26%" },
-          { key: "why_it_matters", label: "Why it matters", kind: "text", width: "22%" },
-          { key: "who_could_answer", label: "Who would know", kind: "text", width: "22%" },
-          { key: "relevance", label: "Relevance", kind: "select", options: ["High", "Med", "Low"], tip: "How much your client's decision depends on closing this gap. High-relevance gaps are proposed first.", width: "84px" },
-          { key: "online_data", label: "Public data", kind: "select", options: ["none", "thin", "some"], labels: { none: "None", thin: "Thin", some: "Some" }, tip: "How much usable public data exists on this today. Little or none means experts are the way to close it.", width: "90px" },
-        ]}
-        blank={{ section: "hypotheses", q_id: "", gap: "", why_it_matters: "", who_could_answer: "", relevance: "Med", online_data: "thin" }}
-        addLabel="Add gap"
-      />
+      <ol className="gap-overview">
+        {gaps.map((g, i) => (
+          <li key={i} className={`go go-${rel(g.relevance)}`}>
+            {ids.has(g.q_id) ? <a href={`#hq-${g.q_id}`} className="go-q">{g.sub_id || g.q_id}</a> : <span className="go-q">·</span>}
+            <span className="go-text">{g.gap || "Untitled gap"}</span>
+            <span className="go-rel">{RELEVANCE_LABELS[g.relevance]}</span>
+          </li>
+        ))}
+      </ol>
+      {loose.length > 0 && (
+        <div className="hq-gaps">
+          <span className="hq-label">Gaps that don&apos;t belong to one question</span>
+          {loose.map(({ i }) => <GapItem key={i} i={i} />)}
+        </div>
+      )}
+      {!locked && <AddLooseGap />}
     </section>
+  );
+}
+
+function AddLooseGap() {
+  const { draft, update } = useEd();
+  const gaps = (draft as Proposal).gaps;
+  return (
+    <button className="add-btn" onClick={() => update(["gaps"], [...gaps, { section: "hypotheses" as const, q_id: "", sub_id: "", gap: "", why_it_matters: "", who_could_answer: "", relevance: "Med" as const, online_data: "thin" as const }])}>
+      + Add a gap that fits no single question
+    </button>
   );
 }
 

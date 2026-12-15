@@ -87,7 +87,7 @@ export const sampleProposal: Proposal = {
   },
   rework_suggestions: ["Focus the hypotheses on footwear", "Shorten the workplan to 3 weeks", "Add a competitor question"],
   gaps: [
-    { section: "hypotheses", q_id: "Q1", gap: "Share of cobots within robot installations", why_it_matters: "Market size can't be stated for cobots alone", who_could_answer: "Sales manager at a cobot integrator in Vietnam", relevance: "High", online_data: "thin" },
-    { section: "hypotheses", q_id: "Q2", gap: "How plants choose a cobot brand", why_it_matters: "The channel recommendation rests on it", who_could_answer: "Plant manager at a food packaging company in southern Vietnam", relevance: "High", online_data: "none" },
+    { section: "hypotheses", q_id: "Q1", sub_id: "", gap: "Share of cobots within robot installations", why_it_matters: "Market size can't be stated for cobots alone", who_could_answer: "Sales manager at a cobot integrator in Vietnam", relevance: "High", online_data: "thin" },
+    { section: "hypotheses", q_id: "Q2", sub_id: "", gap: "How plants choose a cobot brand", why_it_matters: "The channel recommendation rests on it", who_could_answer: "Plant manager at a food packaging company in southern Vietnam", relevance: "High", online_data: "none" },
   ],
 };

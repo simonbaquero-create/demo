@@ -751,3 +751,27 @@ sup.cite[data-tip]:hover::after, sup.cite[data-tip]:focus-visible::after { trans
 .tip-wrap { display: inline-block; }
 .conf.tip { padding: 2px 10px; }
 .hq-score .tip { border-bottom: 1px dotted var(--muted); }
+
+/* Gaps sit next to the question and sub-question they belong to */
+.hq-subs { display: grid; gap: 10px; margin-top: 16px; }
+.sq { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.sq-head { display: flex; gap: 8px; align-items: flex-start; }
+.sq-head .sq-id { flex: 0 0 52px; width: 52px; font-weight: 600; color: var(--muted); }
+.sq-head .sq-text { flex: 1 1 auto; width: auto; min-width: 0; font-weight: 600; }
+.sq-criterion { display: grid; gap: 2px; padding-left: 60px; }
+.hq-gaps { display: grid; gap: 8px; margin-top: 10px; }
+.hq-gaps.is-sub { margin: 4px 0 0 60px; }
+.hq-gaps.is-question { margin-top: 16px; }
+.gap-item { display: grid; gap: 6px; padding: 10px 12px; border-left: 3px solid #d9a441; background: var(--warn-bg); border-radius: 0 6px 6px 0; }
+.gap-main { display: flex; gap: 8px; align-items: flex-start; }
+.gap-mark { flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--warn-ink); padding-top: 4px; }
+.gap-main .gap-text { flex: 1 1 auto; width: auto; min-width: 0; font-weight: 600; }
+.gap-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gap-detail label { display: grid; gap: 2px; }
+.gap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gap-overview { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.go { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.go-q { font-weight: 600; color: var(--edit-line); text-decoration: none; }
+.go-rel { font-size: 11px; color: var(--muted); }
+.go-high .go-rel { color: var(--warn-ink); font-weight: 600; }
+@media (max-width: 860px) { .gap-detail { grid-template-columns: 1fr; } .sq-criterion, .hq-gaps.is-sub { padding-left: 0; margin-left: 0; } }
