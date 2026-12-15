@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { citationRegistry, splitCitations } from "@/lib/citations";
 import type { Path } from "@/lib/edits";
 
 /** Editing context: the draft, a path-based setter, and which paths differ from Arches' draft. */
@@ -66,14 +67,20 @@ export function useAutosize(ref: RefObject<HTMLTextAreaElement | null>, value: s
 }
 
 /** Auto-growing text field that reads like text until you click into it. */
-export function Text({ p, placeholder, className = "", single }: { p: Path; placeholder?: string; className?: string; single?: boolean }) {
+export function Text({ p, placeholder, className = "", single, autoFocus, onBlur }: { p: Path; placeholder?: string; className?: string; single?: boolean; autoFocus?: boolean; onBlur?: () => void }) {
   const { draft, update, edited, locked } = useEd();
   const ref = useRef<HTMLTextAreaElement>(null);
   const value = String(getIn(draft, p) ?? "");
   useAutosize(ref, value);
+  useEffect(() => {
+    if (!autoFocus || !ref.current) return;
+    ref.current.focus();
+    ref.current.setSelectionRange(ref.current.value.length, ref.current.value.length);
+  }, [autoFocus]);
   return (
     <textarea
       ref={ref}
+      onBlur={onBlur}
       rows={1}
       className={`ed ${className} ${isEdited(edited, p) ? "is-edited" : ""}`}
       value={value}
@@ -82,6 +89,53 @@ export function Text({ p, placeholder, className = "", single }: { p: Path; plac
       onKeyDown={single ? (e) => e.key === "Enter" && e.preventDefault() : undefined}
       onChange={(e) => update(p, single ? e.target.value.replace(/\n/g, " ") : e.target.value)}
     />
+  );
+}
+
+/** A short read-only label whose explanation appears on hover or keyboard focus. */
+export function Tip({ label, tip, className = "" }: { label: string; tip: string; className?: string }) {
+  return (
+    <span className={`tip ${className}`} data-tip={tip} tabIndex={0} aria-label={`${label}. ${tip}`}>
+      {label}
+    </span>
+  );
+}
+
+/**
+ * Text that cites sources as [Source, year]. Read view: each source is a small numbered chip with the
+ * source on hover, so the sentence stays short. Click the text to edit the raw words.
+ */
+export function RichText({ p, placeholder, className = "" }: { p: Path; placeholder?: string; className?: string }) {
+  const { draft, edited, locked } = useEd();
+  const [editing, setEditing] = useState(false);
+  const value = String(getIn(draft, p) ?? "");
+  const parts = splitCitations(value);
+  const hasCites = parts.some((x) => "cite" in x);
+  if (editing || !hasCites) {
+    return <Text p={p} placeholder={placeholder} className={className} autoFocus={editing} onBlur={() => setEditing(false)} />;
+  }
+  const reg = citationRegistry(draft as Parameters<typeof citationRegistry>[0]);
+  return (
+    <div
+      className={`ed ed-rich ${className} ${isEdited(edited, p) ? "is-edited" : ""}`}
+      role="textbox"
+      aria-multiline="true"
+      aria-readonly={locked}
+      aria-label="Click to edit"
+      tabIndex={0}
+      onClick={() => { if (!locked) setEditing(true); }}
+      onKeyDown={(e) => { if (!locked && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setEditing(true); } }}
+    >
+      {parts.map((x, i) =>
+        "text" in x ? (
+          <span key={i}>{x.text}</span>
+        ) : (
+          <sup key={i} className="cite tip" data-tip={x.cite} tabIndex={0} aria-label={`Source ${reg.number(x.cite)}: ${x.cite}`} onClick={(e) => e.stopPropagation()}>
+            {reg.number(x.cite)}
+          </sup>
+        ),
+      )}
+    </div>
   );
 }
 
@@ -198,6 +252,7 @@ export function RemoveBtn({ onClick, label = "Remove" }: { onClick: () => void; 
 
 export type Col =
   | { key: string; label: string; kind: "text"; width?: string }
+  | { key: string; label: string; kind: "rich"; width?: string }
   | { key: string; label: string; kind: "num"; width?: string }
   | { key: string; label: string; kind: "select"; options: readonly string[]; labels?: Record<string, string>; width?: string }
   | { key: string; label: string; kind: "bool"; width?: string }
@@ -241,6 +296,7 @@ export function RowTable({
                 return (
                   <td key={c.key}>
                     {c.kind === "text" && <Text p={cp} />}
+                    {c.kind === "rich" && <RichText p={cp} />}
                     {c.kind === "num" && <Num p={cp} onSet={onCell ? (n) => onCell(i, c.key, n) || update(cp, n) : undefined} />}
                     {c.kind === "select" && <Select p={cp} options={c.options} labels={c.labels} />}
                     {c.kind === "bool" && <Check p={cp} label={c.label} />}

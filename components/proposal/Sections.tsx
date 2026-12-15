@@ -3,7 +3,8 @@
 import type { Path } from "@/lib/edits";
 import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import { ExhibitEditor, SuggestedExhibits } from "./ExhibitEditor";
-import { getIn, Num, RemoveBtn, RowTable, Select, Text, TextList, useEd, YesNo } from "./fields";
+import { citationRegistry } from "@/lib/citations";
+import { getIn, Num, RemoveBtn, RichText, RowTable, Select, Text, TextList, Tip, useEd, YesNo } from "./fields";
 
 type Key = (typeof SECTION_ORDER)[number][0];
 
@@ -113,8 +114,8 @@ function Estimates({ q }: { q: number }) {
                 p={[...p, "approaches"]}
                 cols={[
                   { key: "name", label: "Approach", kind: "text", width: "96px" },
-                  { key: "method", label: "Calculation", kind: "text", width: "34%" },
-                  { key: "inputs", label: "Inputs and sources", kind: "text", width: "28%" },
+                  { key: "method", label: "Calculation", kind: "rich", width: "34%" },
+                  { key: "inputs", label: "Inputs and sources", kind: "rich", width: "28%" },
                   { key: "buildable", label: "Status", kind: "yesno", yes: "Calculated", no: "Missing inputs", width: "128px" },
                   { key: "low", label: "Low", kind: "num", width: "72px" },
                   { key: "high", label: "High", kind: "num", width: "72px" },
@@ -147,6 +148,12 @@ function Estimates({ q }: { q: number }) {
   );
 }
 
+const ISSUE_TYPE_MEANING: Record<string, string> = {
+  numbers: "The answer is a quantity (size, share, growth). Evidence is sourced figures and estimates, so it usually gets a chart.",
+  regulation: "The answer depends on rules (approvals, listing requirements, policy). Evidence is the official text.",
+  judgement: "The answer is a view on motives or behaviour. Evidence is company releases and press; experts usually settle it.",
+};
+
 const blankQuestion = (n: number) => ({
   id: `Q${n}`, question: "", issue_type: "numbers", hypothesis: "", sub_questions: [], evidence: "", evidence_score: 0, confidence: "Low",
   exhibits: [], estimates: [], exhibit_suggestions: [], cannot_say: "", to_validate: "",
@@ -159,6 +166,7 @@ const blankQuestion = (n: number) => ({
 function Hypotheses() {
   const { draft, update, locked } = useEd();
   const qs = (draft as Proposal).hypotheses.questions;
+  const { sources } = citationRegistry(draft as Proposal);
   return (
     <>
       <div className="mece">
@@ -186,10 +194,10 @@ function Hypotheses() {
                   Evidence <Num p={[...p, "evidence_score"]} /> /5
                 </span>
                 <span className="hq-type">
-                  Type <Select p={[...p, "issue_type"]} options={["numbers", "regulation", "judgement"]} />
+                  <Tip label={`${q.issue_type[0].toUpperCase()}${q.issue_type.slice(1)} question`} tip={ISSUE_TYPE_MEANING[q.issue_type] ?? ""} />
                 </span>
               </div>
-              <Text p={[...p, "evidence"]} className="hq-evidence" placeholder="What public data shows so far, with sources" />
+              <RichText p={[...p, "evidence"]} className="hq-evidence" placeholder="What public data shows so far. Cite as [Source, year]" />
               <Estimates q={i} />
             </div>
 
@@ -236,6 +244,14 @@ function Hypotheses() {
         <button className="add-btn" onClick={() => update(["hypotheses", "questions"], [...qs, blankQuestion(qs.length + 1)])}>
           + Add question
         </button>
+      )}
+      {sources.length > 0 && (
+        <details className="sources-list">
+          <summary className="muted small">Sources cited ({sources.length})</summary>
+          <ol>
+            {sources.map((s, i) => <li key={i} value={i + 1}>{s}</li>)}
+          </ol>
+        </details>
       )}
     </>
   );

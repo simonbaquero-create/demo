@@ -1,3 +1,4 @@
+import { citationRegistry, numberCitations } from "./citations";
 import type { Exhibit, Proposal } from "./schemas/proposal";
 
 /**
@@ -62,21 +63,23 @@ export function proposalToSlides(p: Proposal, opts: { client?: string; date?: st
     right: cs.why_us?.length ? { heading: "Why us", bullets: cs.why_us } : undefined,
   });
 
+  const reg = citationRegistry(p);
   p.hypotheses.questions.forEach((q) => {
     const est = q.estimates[0];
+    const ev = numberCitations(q.evidence, reg);
     const first = q.exhibits[0];
     slides.push({
       id: `q-${q.id}`,
       section: `3. Initial hypotheses · ${q.id}`,
       title: q.hypothesis || q.question,
       subtitle: q.question,
-      bullets: [q.evidence, q.cannot_say ? `What we can't say yet: ${q.cannot_say}` : "", q.to_validate ? `To validate: ${q.to_validate}` : ""].filter(Boolean),
+      bullets: [ev.text, q.cannot_say ? `What we can't say yet: ${q.cannot_say}` : "", q.to_validate ? `To validate: ${q.to_validate}` : ""].filter(Boolean),
       exhibit: first,
       placeholder: !first && q.exhibit_suggestions[0] ? { title: q.exhibit_suggestions[0].title, missing: q.exhibit_suggestions[0].missing || q.to_validate } : undefined,
       callout: est
         ? { label: est.metric, value: `${fmt(est.low)}–${fmt(est.high)} ${est.unit}`, note: `Estimate · ${est.confidence} confidence`, tone: tone(est.confidence) }
         : { label: "Confidence", value: q.confidence, note: `Evidence ${q.evidence_score}/5`, tone: tone(q.confidence) },
-      sources: first?.source ? [first.source] : [],
+      sources: [...new Set([...(first?.source ? [first.source] : []), ...ev.used.map((u) => `[${reg.number(u)}] ${u}`)])],
     });
     q.exhibits.slice(1).forEach((e, k) => {
       slides.push({ id: `q-${q.id}-x${k + 2}`, section: `3. Initial hypotheses · ${q.id}`, title: e.title, subtitle: q.hypothesis, exhibit: e, sources: e.source ? [e.source] : [] });

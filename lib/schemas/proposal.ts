@@ -40,7 +40,7 @@ export const Estimate = z.object({
     z.object({
       name: z.string().describe("top-down / bottom-up / ratio / …"),
       method: z.string().describe("The calculation in words, with conversion factors"),
-      inputs: z.string().describe("Inputs with their sources"),
+      inputs: z.string().describe("Inputs, each figure followed by its source in square brackets, e.g. 'JPY 11.7tn [IQVIA, 2025] × 18.7% [Mordor, 2025]'"),
       buildable: z.boolean().describe("false if inputs are missing; say which in inputs"),
       low: z.number().nullable(),
       high: z.number().nullable(),
@@ -109,7 +109,7 @@ export const Proposal = z.object({
             answer_criterion: z.string().describe("What would answer it, starting with the first source: 'Interview: …' / 'Desk: …'"),
           }),
         ),
-        evidence: z.string().describe("What public data shows so far, with sources"),
+        evidence: z.string().describe("What public data shows so far. Put each source in square brackets right after the figure it supports, source and year only, e.g. 'JPY 11.7tn [IQVIA, 2025]'; never name sources in running text"),
         evidence_score: z.number().int().min(0).max(5).describe("Synthesis methods §2 table: strongest item per evidence kind; cap 2 if sources conflict"),
         confidence: z.enum(["High", "Med", "Low"]).describe("4-5 High, 3 Med, 1-2 Low unless explained in cannot_say"),
         exhibits: z.array(Exhibit).describe("Charts/tables that support this hypothesis (0-3)"),

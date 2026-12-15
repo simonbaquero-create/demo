@@ -95,7 +95,7 @@ For each question (Q1, Q2…):
 - **issue_type:** numbers, regulation or judgement.
 - **hypothesis:** the answer you expect, stated as a so-what for the client. A hypothesis is expected even when the evidence is thin.
 - **sub_questions:** split until one kind of source can answer each one, with "what would answer it" (for example "Interview: …" or "Desk: …").
-- **evidence:** what public data shows so far, with sources.
+- **evidence:** what public data shows so far, with sources. **Cite in square brackets right after the figure or claim, source and year only** ("Sales reached JPY 11.7tn [IQVIA, 2025]"). Never name sources in running text and never put several long source names in one sentence. The screen turns each bracket into a small numbered mark with the source on hover, so keep the sentence readable without it. Use the same wording each time you cite the same source. Do the same in an estimate's `method` and `inputs`: "JPY 11.7tn [IQVIA, 2025] × 18.7% [Mordor, 2025]".
 - **evidence_score** (0–5) and **confidence:** from the synthesis-methods §2 table. 4–5 is High, 3 is Med, 1–2 is Low.
 - **exhibits:** 0–3 charts or tables that support or test this hypothesis, following references/chart-rules.md. Choose the chart from the message.
   - Use real sourced figures. Where the data runs out, show ranges or a frame, and say what's missing in the note.
