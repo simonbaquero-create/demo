@@ -55,7 +55,7 @@ Each section has a heading, then a 1–2 line so-what message (a conclusion, not
 
 ### 1. Background (Public)
 
-A **brief** introduction to the product and the market. It is **not specific to the client's brief**. No analysis and no charts.
+A **brief** introduction to the product and the market. It is **not specific to the client's brief**. No analysis and no charts. Facts here are context (what it is, how it is sold, what regulates it, recent dated news). Market sizes, growth rates, shares and any other figure that answers a key question belong in that question's evidence, not here.
 
 - **overview:** 2–4 sentences on what the product is and how it's used.
 - **facts:** 4–8 sourced key facts about the market, such as:
@@ -65,21 +65,28 @@ A **brief** introduction to the product and the market. It is **not specific to 
   - recent news (dated).
   Each fact has a source and an access date.
 
-### 2. Our understanding
+### 2. Your challenge (the storyline)
 
-This section is what the client reads first, so it must sound like the consultant talking to them: "this is how we understand your situation". Fill it from the intake brief, plus public information on the client's company where relevant.
+This section is what the client reads first. It is **not a form and not a list of things we still need to ask**. It tells the client's story back to them in consulting style, as the Complication of the proposal's Situation, Complication, Resolution arc, and ends by naming the dilemmas the hypotheses will settle. The label on screen is "Your challenge".
 
-- **Headline and so-what:** one sentence that plays back the client's situation and what they need to decide, written to them ("You are deciding whether to enter Vietnam's cobot market by Q3...").
-- **Rows:** a short table of statements written to the client, one per row. Use these topics, in this order, and skip a topic only if nothing is known and nothing needs asking:
-  - **Your objective**: what they want to achieve;
-  - **The decision ahead of you**, and by when;
-  - **Scope**: geography, segment, time frame;
-  - **Where you stand today**: their current position, from the intake and public information;
-  - **Constraints and timing**: budget, deadline, sensitivities, only if they shared them.
-- **Wording.** Write every value to the client ("you / your"), in plain sentences, using their own terms from the intake. Never use internal words such as "intake", "unconfirmed", "not disclosed", "gap" or "from the brief". Keep the client anonymous if the intake says so.
-- **Basis** per row: `from_intake` (what they told us), `public` (public information) or `gap` (to confirm with them).
-- **Things to confirm.** Do not invent missing facts, and do not write "Not shared". Add a `gap` row whose value is a polite question to the client, for example "Could you share your current revenue in Vietnam?". The screen shows it as "To confirm with you", which is normal in a proposal's first page.
-- **why_us** (optional): 2–4 short "Why [the consultant's firm]" points. Keep them generic, start each with "SAMPLE:", and leave the list empty if nothing fits. The screen shows them beside the situation, mirroring a consulting proposal's first page: your situation on the left, "Why us" on the right.
+- **Tag:** `Public` (it comes from the consultant's brief and public information), never `Gap`.
+- **Headline and so-what:** an action title that states the core tension ("You must pick a first segment and a route before the window closes"), and one sentence on why it matters. Written to the client ("you / your").
+- **situation:** 2–3 sentences on where they stand today, in context both sides already agree on. Draw on the intake and public information.
+- **complication:** 1–3 sentences on what has changed or is in tension, so that the decision cannot wait.
+- **decision:** the decision in one sentence ("Whether to enter Japan first, and through which route.").
+- **dilemmas:** 2–4 real dilemmas, each a choice with two pulls the client must settle before the decision (for example "A distributor is fast but gives up control of the customer; your own team is slow but keeps it"). They are MECE, each has a one-line `stake` (what it costs if decided without evidence) and `tested_in` (the key question ids that resolve it). Every key question in section 3 should resolve at least one dilemma, so the story leads into the hypotheses.
+- **Wording.** Plain sentences written to the client, in their own terms. Never questions, never internal words such as "intake", "unconfirmed", "not disclosed", "gap" or "from the brief". Keep the client anonymous if the intake says so.
+- **Do not put missing facts in this section.** Do not write "Could you share…" rows. What we still need to learn from the consultant about their client goes in `consultant_questions` (below); write the draft on the most reasonable working assumption, and put anything the client must confirm in `approach.to_confirm`.
+- **why_us** (optional): 2–4 short "Why [the consultant's firm]" points. Keep them generic, start each with "SAMPLE:", and leave the list empty if nothing fits. The screen shows them beside the storyline.
+
+#### consultant_questions (side chat, not in the document)
+
+Write 0–5 questions, ranked by how much the answer would change the challenge, the hypotheses or the gaps. They are asked in a chat on the left of the screen, one at a time, and every one can be skipped.
+
+- Ask only what only the consultant knows about their client and that would change something: decision timing, segments or options already chosen, inbound interest or past attempts, constraints (budget, headcount, payback), who leads the work. Never ask what the intake already answered.
+- Each has a short `question`, a one-line `why` (what it changes), the `affects` (question ids, or "challenge", "approach", "fees"), and 2–4 MECE `options` specific to this case. For facts only the consultant knows (names, team, budget) leave `options` empty.
+- Always write `answer: ""`, `status: "open"` and `applied: false`.
+- **Second iteration.** When the consultant's answers come back, update the challenge, key questions, hypotheses, evidence, approach, fees and gaps the answers change. Re-rank the gaps. A skipped question changes nothing: keep the working assumption. Research stays quick: only where an answer names something new, at most three searches, no deep research. Ask no new questions.
 
 ### 3. Initial hypotheses (the core)
 
@@ -102,6 +109,7 @@ For each question (Q1, Q2…):
 - **sub_questions:** split until one kind of source can answer each one, with "what would answer it" (for example "Interview: …" or "Desk: …").
 - **evidence:** what public data shows so far, with sources. **Cite in square brackets right after the figure or claim, source and year only** ("Sales reached JPY 11.7tn [IQVIA, 2025]"). Never name sources in running text and never put several long source names in one sentence. The screen turns each bracket into a small numbered mark with the source on hover, so keep the sentence readable without it. Use the same wording each time you cite the same source. Do the same in an estimate's `method` and `inputs`: "JPY 11.7tn [IQVIA, 2025] × 18.7% [Mordor, 2025]".
 - **evidence_score** (0–5) and **confidence:** from the synthesis-methods §2 table. 4–5 is High, 3 is Med, 1–2 is Low.
+- **Keep the proof next to the claim.** Every figure, chart, table and estimate from research lives inside the key question it proves: the sourced figures in `evidence`, the charts and tables in `exhibits`, the triangulated numbers in `estimates`. Never park research figures or charts in the background, the summary or elsewhere, where they look unlinked. On screen they appear directly under the hypothesis, before the sub-questions; the gaps for a question come after its evidence.
 - **exhibits:** 0–3 charts or tables that support or test this hypothesis, following references/chart-rules.md. Choose the chart from the message.
   - Use real sourced figures. Where the data runs out, show ranges or a frame, and say what's missing in the note.
 - **estimates:** if the hypothesis needs a figure no official source gives (market size, share, revenue), triangulate it (synthesis-methods §4).
@@ -165,7 +173,7 @@ Leave out items only the client can answer, such as their budget; those stay as 
 
 ## Writing rules (from the ES proposal standard)
 
-**Read `references/writing-standard.md` and apply it to everything you write.** In short: action titles that are complete sentences (reading only the titles tells the whole story); pyramid structure (the answer first, MECE support beneath); the proposal follows Situation (Background), Complication (Our understanding), Resolution (Initial hypotheses); one message per heading; every heading passes the "so what?" test; each point is carried by one exhibit and bullets are a last resort (at most three short statements beside it); confident, plain tone; and the words "the client" never appear in text the reader sees.
+**Read `references/writing-standard.md` and apply it to everything you write.** In short: action titles that are complete sentences (reading only the titles tells the whole story); pyramid structure (the answer first, MECE support beneath); the proposal follows Situation (Background), Complication (Your challenge), Resolution (Initial hypotheses); one message per heading; every heading passes the "so what?" test; each point is carried by one exhibit and bullets are a last resort (at most three short statements beside it); confident, plain tone; and the words "the client" never appear in text the reader sees.
 
 - **Client-ready wording.** The consultant will show this to their client with minimal edits, so every heading, so-what, question, hypothesis, exhibit title and summary line is written the way the consultant would say it to the client in the room: address the client as "you / your" (or by name if the intake gives it), and use "we" for the consultant's firm. Never write about "the client" or "its/their" client. Headlines are so-what messages with the client's benefit as the subject, short (about 15 words or fewer), and state the answer or the deliverable, not the need.
   - Not: "The client needs a ranked shortlist of Japanese assets that serve both its Japan business and its pipeline gaps."

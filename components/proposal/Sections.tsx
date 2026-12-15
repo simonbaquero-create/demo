@@ -206,6 +206,18 @@ function Hypotheses() {
               <Estimates q={i} />
             </div>
 
+            <div className="hq-exhibits">
+              {q.exhibits.map((_, k) => (
+                <ExhibitEditor key={k} p={[...p, "exhibits", k]} onRemove={() => update([...p, "exhibits"], q.exhibits.filter((__, j) => j !== k))} />
+              ))}
+              {!locked && (
+                <button className="add-btn" onClick={() => update([...p, "exhibits"], [...q.exhibits, structuredClone(blankExhibit)])}>
+                  + Add exhibit
+                </button>
+              )}
+              <SuggestedExhibits q={i} />
+            </div>
+
             <div className="hq-subs">
               <span className="hq-label">Sub-questions</span>
               {q.sub_questions.map((sq, k) => (
@@ -227,18 +239,6 @@ function Hypotheses() {
                   + Add sub-question
                 </button>
               )}
-            </div>
-
-            <div className="hq-exhibits">
-              {q.exhibits.map((_, k) => (
-                <ExhibitEditor key={k} p={[...p, "exhibits", k]} onRemove={() => update([...p, "exhibits"], q.exhibits.filter((__, j) => j !== k))} />
-              ))}
-              {!locked && (
-                <button className="add-btn" onClick={() => update([...p, "exhibits"], [...q.exhibits, structuredClone(blankExhibit)])}>
-                  + Add exhibit
-                </button>
-              )}
-              <SuggestedExhibits q={i} />
             </div>
 
             <div className="hq-validate">
@@ -368,25 +368,71 @@ function TeamFees() {
   );
 }
 
-const BODIES: Record<Key, () => React.ReactNode> = {
-  background: Background,
-  client_situation: () => (
+/** Section 2: the storyline. Situation, complication, the decision, then the dilemmas the key questions will settle. */
+function Challenge() {
+  const { draft, update, locked } = useEd();
+  const pr = draft as Proposal;
+  const cs = pr.client_situation;
+  const qids = pr.hypotheses.questions.map((q) => q.id);
+  const setDilemmas = (next: typeof cs.dilemmas) => update(["client_situation", "dilemmas"], next);
+  return (
     <div className="understanding">
-      <div>
-        <h4 className="sub-title">Your situation</h4>
-        <RowTable
-          p={["client_situation", "rows"]}
-          cols={[
-            { key: "label", label: "Topic", kind: "text", width: "30%" },
-            { key: "value", label: "Our understanding", kind: "text", width: "50%" },
-            {
-              key: "status", label: "Basis", kind: "select", options: ["from_intake", "public", "gap"], width: "150px",
-              labels: { from_intake: "What you told us", public: "Public information", gap: "To confirm with you" },
-              tip: "Where this line comes from. 'To confirm with you' lines are questions for your client.",
-            },
-          ]}
-          blank={{ label: "", value: "", status: "gap" }}
-        />
+      <div className="story">
+        <div className="story-step">
+          <span className="story-label">Where you stand</span>
+          <Text p={["client_situation", "situation"]} placeholder="Where you stand today, in two or three sentences" />
+        </div>
+        <div className="story-step">
+          <span className="story-label">What is changing</span>
+          <Text p={["client_situation", "complication"]} placeholder="What has changed or is in tension, so the decision cannot wait" />
+        </div>
+        <div className="story-decision">
+          <span className="story-label">The decision ahead of you</span>
+          <Text p={["client_situation", "decision"]} className="story-decision-text" placeholder="The decision, in one sentence" />
+        </div>
+
+        <h4 className="sub-title">Dilemmas to settle first</h4>
+        <ol className="dilemmas">
+          {cs.dilemmas.map((d, i) => (
+            <li key={i} className="dilemma">
+              <span className="dilemma-id">{d.id || `D${i + 1}`}</span>
+              <div className="dilemma-body">
+                <Text p={["client_situation", "dilemmas", i, "title"]} className="dilemma-title" placeholder="The choice and its two pulls, in one sentence" />
+                <div className="dilemma-stake">
+                  <span className="hq-label">At stake</span>
+                  <Text p={["client_situation", "dilemmas", i, "stake"]} placeholder="What it costs you if this is decided without evidence" />
+                </div>
+                <div className="dilemma-tested">
+                  <span className="hq-label">Settled by</span>
+                  {qids.map((id) => {
+                    const on = d.tested_in.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`chip choice${on ? " is-picked" : ""}`}
+                        aria-pressed={on}
+                        disabled={locked}
+                        onClick={() => update(["client_situation", "dilemmas", i, "tested_in"], on ? d.tested_in.filter((x) => x !== id) : [...d.tested_in, id])}
+                      >
+                        {id}
+                      </button>
+                    );
+                  })}
+                  {d.tested_in.map((id) => (
+                    <a key={id} className="dilemma-link" href={`#hq-${id}`}>See {id}</a>
+                  ))}
+                </div>
+              </div>
+              {!locked && <RemoveBtn onClick={() => setDilemmas(cs.dilemmas.filter((_, j) => j !== i))} label="Remove dilemma" />}
+            </li>
+          ))}
+        </ol>
+        {!locked && cs.dilemmas.length < 4 && (
+          <button type="button" className="add-btn" onClick={() => setDilemmas([...cs.dilemmas, { id: `D${cs.dilemmas.length + 1}`, title: "", stake: "", tested_in: [] }])}>
+            + Add dilemma
+          </button>
+        )}
       </div>
       <aside className="why-us">
         <h4 className="sub-title">Why us</h4>
@@ -394,7 +440,12 @@ const BODIES: Record<Key, () => React.ReactNode> = {
         <TextList p={["client_situation", "why_us"]} addLabel="Add point" />
       </aside>
     </div>
-  ),
+  );
+}
+
+const BODIES: Record<Key, () => React.ReactNode> = {
+  background: Background,
+  client_situation: Challenge,
   hypotheses: Hypotheses,
   approach: Approach,
   team_fees: TeamFees,

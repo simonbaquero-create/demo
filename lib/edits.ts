@@ -32,6 +32,11 @@ export function diffLeaves(before: unknown, after: unknown, path = ""): Edit[] {
   return JSON.stringify(before) === JSON.stringify(after) ? [] : [{ path: path || "(root)", before, after }];
 }
 
+/** The consultant's edits to the draft. Their answers in the side chat are not edits of the document, so they are left out. */
+export function userEdits(before: unknown, after: unknown): Edit[] {
+  return diffLeaves(before, after).filter((e) => !e.path.startsWith("consultant_questions"));
+}
+
 export function describeEdits(edits: Edit[], max = 80): string {
   const short = (v: unknown) => {
     const s = typeof v === "string" ? v : JSON.stringify(v);

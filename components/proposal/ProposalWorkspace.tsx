@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { diffLeaves, setIn, type Path } from "@/lib/edits";
+import { setIn, userEdits, type Path } from "@/lib/edits";
 import type { CheckResult } from "@/lib/proposal-checks";
 import { type Proposal, SECTION_ORDER } from "@/lib/schemas/proposal";
 import type { ProposalState } from "@/lib/store/projects";
@@ -10,6 +10,7 @@ import { readEvents } from "@/lib/stream-events";
 import { ProposalCtx } from "./ExhibitEditor";
 import { SlidesView } from "./SlidesView";
 import { ExportPanel } from "./ExportPanel";
+import { AsksChat } from "./AsksChat";
 import { Ed, useAutosize } from "./fields";
 import { ExecutiveSummary, GapsList, ProposalSections, tagClass } from "./Sections";
 
@@ -27,7 +28,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
   const [draft, setDraft] = useState<Proposal | null>(initial?.current ?? null);
   const [checks, setChecks] = useState<CheckResult | null>(initial?.checks ?? null);
   const [save, setSave] = useState<SaveState>("saved");
-  const [running, setRunning] = useState<null | "build" | "rework">(null);
+  const [running, setRunning] = useState<null | "build" | "rework" | "answers">(null);
   const [progress, setProgress] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -37,7 +38,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
   const saveError = useRef("");
   const abort = useRef<AbortController | null>(null);
 
-  const edits = useMemo(() => (state && draft ? diffLeaves(state.model_version, draft) : []), [state, draft]);
+  const edits = useMemo(() => (state && draft ? userEdits(state.model_version, draft) : []), [state, draft]);
   const edited = useMemo(() => new Set(edits.map((e) => e.path)), [edits]);
 
   const persist = useCallback(async () => {
@@ -102,9 +103,9 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
     return () => window.removeEventListener("beforeunload", warn);
   }, [save]);
 
-  async function run(mode: "build" | "rework") {
-    if (mode === "rework" && !(await persist())) {
-      setError("Your edits couldn't be saved, so the rework didn't start. Try again.");
+  async function run(mode: "build" | "rework" | "answers") {
+    if (mode !== "build" && !(await persist())) {
+      setError(mode === "answers" ? "Your answers couldn't be saved, so the update didn't start. Try again." : "Your edits couldn't be saved, so the rework didn't start. Try again.");
       return;
     }
     setRunning(mode);
@@ -159,7 +160,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
       <div className="pstart">
         <h2 className="section-title">Draft your proposal</h2>
         <p className="pstart-copy">
-          Arches drafts your proposal to your client from this brief: market background, client situation, key questions, hypotheses,
+          Arches drafts your proposal to your client from this brief: market background, your client's challenge, key questions, hypotheses,
           approach and a sample team and fee. It&apos;s your document: every part stays editable, and you can send your edits back for a
           rework. Arches also lists the gaps your client is likely to push on, so you can close them with expert insights before you send.
         </p>
@@ -177,7 +178,9 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
   return (
     <ProposalCtx.Provider value={{ projectId, flush: persist, lastError: () => saveError.current }}>
     <Ed.Provider value={{ draft, update, edited, locked }}>
-      <div className="pwork">
+      <div className={`pwork${draft.consultant_questions.items.length && !draft.consultant_questions.applied ? " has-asks" : ""}`}>
+        <div className="pleft">
+        <AsksChat running={running === "answers"} onApply={() => void run("answers")} />
         <nav className="poutline" aria-label="Proposal sections">
           <a href="#sec-summary" className="poutline-item">
             <span>Executive summary</span>
@@ -201,6 +204,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
             </span>
           </a>
         </nav>
+        </div>
 
         <div className="pdoc">
           <div className="view-tabs" role="tablist" aria-label="View">
@@ -209,7 +213,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
           </div>
           <p className="meta">
             Drafted by Arches {new Date(state.generated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-            {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : ""} · Click any text, cell or tag to edit it
+            {last?.kind === "reworked" ? ` · reworked from ${last.edits} edits` : last?.kind === "answered" ? " · updated with your answers" : ""} · Click any text, cell or tag to edit it
           </p>
           <TitleField value={draft.title} disabled={locked} onChange={(v) => update(["title"], v)} />
           {checks && !checks.ok && (

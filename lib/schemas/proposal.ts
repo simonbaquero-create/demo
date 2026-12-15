@@ -57,6 +57,27 @@ export const Estimate = z.object({
 });
 export type Estimate = z.infer<typeof Estimate>;
 
+/** One dilemma the reader must settle before the hypotheses can be tested: a real choice with two pulls. */
+export const Dilemma = z.object({
+  id: z.string().describe("D1, D2…"),
+  title: z.string().describe("The dilemma as one sentence written to the reader that names both pulls, about 20 words, e.g. 'Entering through a distributor is fast but gives up control of the customer; building your own team is slow but keeps it'"),
+  stake: z.string().describe("One sentence: what it costs you if this is decided without evidence"),
+  tested_in: z.array(z.string()).describe("Ids of the key questions (Q1…) in the hypotheses section that resolve it"),
+});
+export type Dilemma = z.infer<typeof Dilemma>;
+
+/** A question for the consultant (not for their client): shown in the side chat, answered or skipped, then folded back into the proposal. */
+export const ConsultantQuestion = z.object({
+  id: z.string().describe("A1, A2…"),
+  question: z.string().describe("One short, plain question to the consultant about their client, e.g. 'When does the board need the recommendation?'"),
+  why: z.string().describe("One short line on what the answer changes in the proposal, e.g. 'Sets the length of the workplan and which gaps are urgent'"),
+  options: z.array(z.string()).max(4).describe("2-4 MECE suggested answers specific to this case, most likely first; empty for facts only the consultant knows (names, team, budget)"),
+  affects: z.array(z.string()).describe("What the answer changes: key question ids (Q1…) and/or 'challenge', 'approach', 'fees'"),
+  answer: z.string().default("").describe("Always empty when you write the draft"),
+  status: z.enum(["open", "answered", "skipped"]).default("open").describe("Always 'open' when you write the draft"),
+});
+export type ConsultantQuestion = z.infer<typeof ConsultantQuestion>;
+
 export const Proposal = z.object({
   title: z.string(),
   language: z.string().describe("Client language, e.g. 'en'"),
@@ -81,13 +102,14 @@ export const Proposal = z.object({
   }),
   client_situation: z.object({
     ...SectionBase,
-    rows: z.array(
-      z.object({
-        label: z.string().describe("Topic, e.g. 'Your objective', 'The decision ahead of you', 'Scope', 'Where you stand today'"),
-        value: z.string().describe("A plain sentence written to the client ('you/your'); for status gap, a polite question to the client; never 'not shared' or internal words"),
-        status: z.enum(["from_intake", "public", "gap"]).describe("from_intake = what they told us; public = public information; gap = to confirm with them"),
-      }),
-    ),
+    situation: z.string().default("").describe("Situation: 2-3 sentences written to the reader on where they stand today, in the shared context both sides already agree on"),
+    complication: z.string().default("").describe("Complication: 1-3 sentences on what has changed or is in tension, so that the decision cannot wait. Never a list of things we still need to ask"),
+    decision: z.string().default("").describe("The decision in one sentence, e.g. 'Whether to enter Japan first, and through which route.'"),
+    dilemmas: z
+      .array(Dilemma)
+      .max(4)
+      .default([])
+      .describe("2-4 real dilemmas (a choice with two pulls) the reader must settle before the decision, MECE, each resolved by one or more key questions. Not a questionnaire and not a list of missing facts"),
     why_us: z
       .array(z.string())
       .max(4)
@@ -174,6 +196,15 @@ export const Proposal = z.object({
     .array(z.string())
     .max(4)
     .describe("3-4 one-click changes the consultant is likely to want, specific to this draft (e.g. 'Focus the hypotheses on footwear'); under ~10 words each"),
+  consultant_questions: z
+    .object({
+      items: z
+        .array(ConsultantQuestion)
+        .max(5)
+        .describe("0-5 questions only the consultant can answer about their client (timing, segments already chosen, inbound interest, constraints, who leads), ranked by how much the answer would change the challenge, hypotheses or gaps. They are shown in the side chat, never in the document"),
+      applied: z.boolean().default(false).describe("Always false when you write the draft"),
+    })
+    .default({ items: [], applied: false }),
   gaps: z
     .array(
       z.object({
@@ -195,7 +226,7 @@ export const proposalJsonSchema = z.toJSONSchema(Proposal, { target: "draft-7" }
 
 export const SECTION_ORDER = [
   ["background", "1. Background"],
-  ["client_situation", "2. Our understanding"],
+  ["client_situation", "2. Your challenge"],
   ["hypotheses", "3. Initial hypotheses"],
   ["approach", "4. Scope of work"],
   ["team_fees", "5. Team & fees"],

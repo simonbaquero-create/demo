@@ -17,7 +17,7 @@ export interface ProposalState {
   checks: CheckResult;
   generated_at: string;
   edited_at: string | null;
-  history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
+  history: { at: string; kind: "generated" | "reworked" | "answered" | "edited"; edits?: number }[];
 }
 
 export interface Candidate {
@@ -39,7 +39,7 @@ export interface ExpertCallsState {
   candidates: Record<string, Candidate>;
   generated_at: string;
   edited_at: string | null;
-  history: { at: string; kind: "generated" | "reworked" | "edited"; edits?: number }[];
+  history: { at: string; kind: "generated" | "reworked" | "answered" | "edited"; edits?: number }[];
   /** The consultant's decision per gap, keyed by gap number. */
   choices: Record<string, GapChoice>;
   /** One-click feedback on experts: "more" = more like this, "less" = not relevant. Feeds the next search. */

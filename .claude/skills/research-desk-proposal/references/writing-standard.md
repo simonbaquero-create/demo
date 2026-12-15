@@ -7,7 +7,7 @@ The consultant shows this document to their own client with minimal edits. Every
    - Not: "Market landscape". Instead: "The addressable market has doubled since 2022, but three incumbents control 74% of spend".
    - Not: "Revenue overview". Instead: "Revenue fell 15% year on year because of three operational failures".
 2. **Pyramid principle (Minto).** Lead with the answer. Group supporting points into MECE categories. Each level supports the one above. The executive summary states the conclusion; each key question proves one pillar; sub-questions give the detail beneath it.
-3. **Situation, Complication, Resolution.** The whole proposal follows this arc. Background is the Situation (shared context the reader already agrees with). Our understanding is the Complication (the tension or change that calls for action). Initial hypotheses are the Resolution (the answer). Scope and fees then say how it will be proven.
+3. **Situation, Complication, Resolution.** The whole proposal follows this arc. Background is the Situation (shared context the reader already agrees with). Your challenge is the Complication (the tension or change that calls for action). Initial hypotheses are the Resolution (the answer). Scope and fees then say how it will be proven.
 4. **One message per header.** A heading makes exactly one point, the one in its action title. Every chart, table, line of text or icon under it proves that point. Anything that doesn't belongs under another heading or nowhere.
 5. **The "so what?" test.** After any heading and its content the reader should never wonder "so what?". Make the implication explicit: say what a figure means and why it matters, not just what it is.
 6. **Exhibit-driven, not bullet-driven.** The body of each point is one compelling exhibit: a chart, framework, process or data table. Bullets are a last resort. When text is needed, use at most three short supporting statements beside the visual.
@@ -42,8 +42,12 @@ The consultant shows this document to their own client with minimal edits. Every
 - Cite in square brackets right after the figure or claim: source and year only, for example "JPY 11.7tn [IQVIA, 2025]". Use the same wording each time for the same source.
 - Never name sources in running text and never stack several long source names in one sentence. The screen shows each bracket as a numbered mark with the source on hover; the slides number them the same way.
 
-## Our understanding
-- Rows are statements to the client under fixed topics (Your objective, The decision ahead of you, Scope, Where you stand today, Constraints and timing). A missing fact is a polite question to the client, not "Not shared".
+## Your challenge (section 2)
+- It is a storyline written to the reader: where they stand (situation), what is changing (complication), the decision ahead of them, then 2–4 dilemmas the key questions will settle. It is not a table of topics and it never asks the reader for information. Whatever we still need to learn goes to the consultant in the side chat, and the draft proceeds on a stated working assumption.
+- Each dilemma is a sentence naming both pulls, with a one-line stake and the key questions that settle it.
+
+## Proof stays next to the claim
+- Figures, charts, tables and estimates from research sit inside the key question they prove, directly under its hypothesis. The background holds context only; gaps come after the evidence they relate to.
 
 ## Labels on the screen
 - Anything internal (type of question, confidence, evidence score, basis, relevance, public data) is a read-only label or a plain-language option with an explanation on hover, never a raw enum.

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
-import { describeEdits, diffLeaves } from "../edits";
+import { describeEdits, userEdits } from "../edits";
 import { Proposal, proposalJsonSchema } from "../schemas/proposal";
 import type { StoredProject } from "../store/projects";
 import { ARCHES_SERVER, createArchesServer } from "./proposal-tools";
@@ -38,7 +38,9 @@ function progressLabel(name: string, input: Record<string, unknown>): string | n
   return null;
 }
 
-function buildPrompt(project: StoredProject, mode: "build" | "rework", instructions?: string): string {
+type Mode = "build" | "rework" | "answers";
+
+function buildPrompt(project: StoredProject, mode: Mode, instructions?: string): string {
   const today = new Date().toISOString().slice(0, 10);
   const lines = [
     `/${PROPOSAL_SKILL}`,
@@ -47,6 +49,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
     "Start by calling get_intake_brief: it is what the consultant told us about their client's request. Don't re-ask it; list anything missing as Gap.",
     "Arches primary data (EKB transcripts, past screening answers) is not connected in this app yet. Don't claim Arches data; tag sections by the sources you actually used.",
     "Write the proposal in the consultant's voice to their client, ready to show them with minimal edits: titles, so-whats, questions and hypotheses address the client as 'you/your' (never 'the client'), and are short and state the answer or deliverable. Each question's hypothesis is a confident one- or two-sentence so-what statement (the answer, then what it means for them), never labelled as a hypothesis and with no hedging, sources or company examples; those belong in the evidence. Don't pitch Arches or expert calls inside it; put every open question in the gaps list, which the next screen turns into proposed expert calls.",
+    "Section 2 (client_situation) is a storyline, not a questionnaire: situation, complication, the decision, then 2-4 dilemmas the reader must settle, each tested by one or more key questions. Anything we still need to learn from the consultant about their client is NOT written into the document: put it in consultant_questions.items (0-5, ranked by impact, MECE suggested answers, empty options for facts only they know) and write the draft on the most reasonable working assumption. Put anything the reader must confirm in approach.to_confirm.",
     "Return the whole proposal through the structured output.",
   ];
   const methods = reference("synthesis-methods.md");
@@ -56,9 +59,9 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
   const charts = reference("chart-rules.md");
   if (charts) lines.push("", "references/chart-rules.md (apply it to every exhibit and suggested exhibit; exhibits are checked against it in code):", charts);
 
-  if (mode === "rework" && project.proposal) {
+  if ((mode === "rework" || mode === "answers") && project.proposal) {
     const { model_version, current } = project.proposal;
-    const edits = diffLeaves(model_version, current);
+    const edits = userEdits(model_version, current);
     lines.push(
       "",
       "The user edited your previous draft. Their edits are decisions:",
@@ -73,6 +76,22 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
       "Current proposal with the user's edits (JSON):",
       JSON.stringify(current),
     );
+    if (mode === "answers") {
+      const items = current.consultant_questions.items;
+      const fmt = (q: (typeof items)[number]) => `- ${q.id} ${q.question} (changes: ${q.affects.join(", ") || "the proposal"}) → ${q.status === "answered" ? q.answer : q.status === "skipped" ? "SKIPPED: keep your working assumption and do not ask again" : "not answered yet: leave as is"}`;
+      lines.push(
+        "",
+        "This is the second iteration. The consultant answered the questions Arches put in the side chat:",
+        ...items.map(fmt),
+        "",
+        "Update the proposal to reflect the answers:",
+        "- Rewrite the challenge section (situation, complication, decision, dilemmas) so it reflects what they said, and update each dilemma's tested_in.",
+        "- Adjust the key questions, hypotheses, sub-questions, evidence, estimates, approach, to_confirm, fees and gaps that an answer changes; re-rank the gaps. Anything an answer settles stops being a gap or a to_confirm item.",
+        "- A skipped question changes nothing: keep the working assumption, and keep it in approach.to_confirm if the reader must confirm it.",
+        "- Research: keep it quick. Search only where an answer names something new (a company, segment or route you have no evidence on), at most 3 searches in total, no deep research. Leave unaffected content as it is.",
+        "- Do not add new consultant questions: return consultant_questions exactly as given.",
+      );
+    }
   }
   return lines.join("\n");
 }
@@ -80,7 +99,7 @@ function buildPrompt(project: StoredProject, mode: "build" | "rework", instructi
 /** Builds or reworks a project's proposal with the research-desk-proposal skill. */
 export async function* runProposalAgent(opts: {
   project: StoredProject;
-  mode: "build" | "rework";
+  mode: Mode;
   instructions?: string;
   model?: string;
   signal?: AbortSignal;
@@ -99,7 +118,7 @@ export async function* runProposalAgent(opts: {
         tools: ["Skill", "WebSearch", "WebFetch"], // research tools; no shell or files
         mcpServers: { [ARCHES_SERVER]: createArchesServer(opts.project) },
         allowedTools: ["WebSearch", "WebFetch", `mcp__${ARCHES_SERVER}__*`],
-        maxTurns: 60,
+        maxTurns: opts.mode === "answers" ? 30 : 60,
         outputFormat: { type: "json_schema", schema: proposalJsonSchema },
         abortController,
       },

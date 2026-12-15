@@ -69,3 +69,17 @@ test("flags 'the client' anywhere the reader sees, and topic-label headings", ()
   assert.ok(msgs.some((m) => m.includes("to_confirm")));
   assert.ok(msgs.some((m) => m.includes("reads like a topic label")));
 });
+
+test("flags a challenge written as a questionnaire, dilemmas without a resolving question, and unsupported numbers questions", () => {
+  const p = structuredClone(sampleProposal);
+  p.client_situation.complication = "When does your board need the recommendation?";
+  p.client_situation.dilemmas[0].tested_in = ["Q9"];
+  p.hypotheses.questions[0].issue_type = "numbers";
+  p.hypotheses.questions[0].evidence = "Demand is growing.";
+  p.hypotheses.questions[0].exhibits = [];
+  p.hypotheses.questions[0].estimates = [];
+  const msgs = checkProposal(p).problems;
+  assert.ok(msgs.some((m) => m.includes("asks your reader questions")));
+  assert.ok(msgs.some((m) => m.includes("Dilemma D1") && m.includes("resolve")));
+  assert.ok(msgs.some((m) => m.includes("Q1 is a numbers question")));
+});

@@ -163,3 +163,10 @@ Every exhibit is checked against the ES Toolkit's chart and table rules (es-deck
 | Move storage from JSON files to a database | `lib/store/projects.ts` (same `ProjectStore` interface) |
 
 The app runs on real data only: projects are created from the intake chat, and test fixtures (`lib/fixtures/`) are used only by tests.
+
+## Your challenge and the side chat
+
+- Section 2 is a storyline, not a questionnaire: **situation, complication, the decision, then 2-4 dilemmas**, each settled by one or more key questions. It follows Situation, Complication, Resolution; the hypotheses are the Resolution.
+- What Arches still needs to learn about the client is never written into the document. It becomes up to 5 **questions for the consultant**, asked one at a time in a chat on the left of the proposal screen with one-click MECE suggestions. Every question can be skipped. The draft proceeds on stated working assumptions.
+- When the consultant is done, **Update my proposal** runs a short second iteration (`mode: "answers"`): the challenge, key questions, hypotheses, approach, fees and gaps are adjusted to the answers, with quick web research only where an answer names something new (max 3 searches, no deep research). It asks no new questions.
+- Research figures, charts and estimates live inside the key question they prove, directly under its hypothesis; its gaps come after the evidence.

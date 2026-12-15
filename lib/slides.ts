@@ -4,8 +4,8 @@ import type { Exhibit, Proposal } from "./schemas/proposal";
 /**
  * One slide model for the proposal: the on-screen slide view and the PowerPoint export both
  * render this list, so what the consultant sees is what they download.
- * Order follows the consulting proposal format: title, summary, background, our understanding
- * (client situation | why us), one or more slides per hypothesis, what we'll validate, scope, team & fees.
+ * Order follows the consulting proposal format: title, summary, background, your challenge
+ * (situation, complication and dilemmas | why us), one or more slides per hypothesis, what we'll validate, scope, team & fees.
  */
 
 export type SlideTable = { columns: string[]; rows: string[][] };
@@ -56,10 +56,14 @@ export function proposalToSlides(p: Proposal, opts: { client?: string; date?: st
   const cs = p.client_situation;
   slides.push({
     id: "understanding",
-    section: "2. Our understanding",
+    section: "2. Your challenge",
     title: cs.heading,
     subtitle: cs.so_what,
-    left: { heading: "Your situation", table: { columns: ["", ""], rows: [...cs.rows.filter((r) => r.status !== "gap"), ...cs.rows.filter((r) => r.status === "gap")].map((r) => [r.status === "gap" ? `To confirm: ${r.label}` : r.label, r.value]) } },
+    lead: [cs.situation, cs.complication].filter(Boolean).join(" ") || undefined,
+    left: {
+      heading: cs.decision ? `The decision: ${cs.decision}` : "Dilemmas to settle",
+      table: { columns: ["Dilemma", "What is at stake", "Tested in"], rows: cs.dilemmas.map((d) => [d.title, d.stake, d.tested_in.join(", ")]) },
+    },
     right: cs.why_us?.length ? { heading: "Why us", bullets: cs.why_us } : undefined,
   });
 

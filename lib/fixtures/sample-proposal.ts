@@ -22,8 +22,14 @@ export const sampleProposal: Proposal = {
     ],
   },
   client_situation: {
-    tag: "Gap", heading: "What we know about you", so_what: "You sell via one partner today.",
-    rows: [{ label: "Where you stand today", value: "You sell through one partner today.", status: "from_intake" }, { label: "Revenue in Vietnam", value: "Could you share your current revenue in Vietnam?", status: "gap" }],
+    tag: "Public", heading: "You must pick a first segment and a route before the window closes", so_what: "Two choices decide whether Vietnam pays back: which buyers to win first and how to reach them.",
+    situation: "You sell plug-and-play cobots through one partner and have no direct presence in Vietnam yet.",
+    complication: "Local demand for automation is rising and rival brands are signing integrators now, so a late start means entering through someone else's channel.",
+    decision: "Which segment to enter first, and through which channel.",
+    dilemmas: [
+      { id: "D1", title: "Winning one segment first builds a reference quickly, but spreading across segments protects you from a weak buyer base", stake: "A wrong first segment delays your reference customers by a year.", tested_in: ["Q1"] },
+      { id: "D2", title: "Integrators reach buyers fast but own the relationship, while direct sales keep control at a much higher cost", stake: "The wrong channel locks in margin and customer access for years.", tested_in: ["Q2"] },
+    ],
     why_us: ["SAMPLE: Market-entry work for industrial equipment makers in Southeast Asia", "SAMPLE: Access to plant managers and integrators through our network"],
   },
   hypotheses: {
@@ -86,6 +92,13 @@ export const sampleProposal: Proposal = {
     total: 10800, conditions: ["Valid 30 days"],
   },
   rework_suggestions: ["Focus the hypotheses on footwear", "Shorten the workplan to 3 weeks", "Add a competitor question"],
+  consultant_questions: {
+    items: [
+      { id: "A1", question: "When does the board need the recommendation?", why: "Sets the length of the workplan and which gaps are urgent", options: ["Within 4 weeks", "Within 8 weeks", "No fixed date yet"], affects: ["approach"], answer: "", status: "open" },
+      { id: "A2", question: "Which customer segments have you already chosen?", why: "Lets the hypotheses test those first", options: ["Electronics assembly", "Food and packaging", "Automotive parts", "None chosen yet"], affects: ["Q1"], answer: "", status: "open" },
+    ],
+    applied: false,
+  },
   gaps: [
     { section: "hypotheses", q_id: "Q1", sub_id: "", gap: "Share of cobots within robot installations", why_it_matters: "Market size can't be stated for cobots alone", who_could_answer: "Sales manager at a cobot integrator in Vietnam", relevance: "High", online_data: "thin" },
     { section: "hypotheses", q_id: "Q2", sub_id: "", gap: "How plants choose a cobot brand", why_it_matters: "The channel recommendation rests on it", who_could_answer: "Plant manager at a food packaging company in southern Vietnam", relevance: "High", online_data: "none" },

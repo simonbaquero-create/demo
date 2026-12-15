@@ -38,7 +38,7 @@ export function checkProposal(p: Proposal): CheckResult {
 
   // Client-ready wording: nothing the reader sees talks about "the client"; headings are action titles.
   const about = /\b(the|its|their|this) client('s)?\b/i;
-  const visible = { ...p, gaps: undefined, rework_suggestions: undefined } as Record<string, unknown>;
+  const visible = { ...p, gaps: undefined, rework_suggestions: undefined, consultant_questions: undefined } as Record<string, unknown>; // those three are for the consultant
   const seen: string[] = [];
   const walk = (v: unknown, where: string) => {
     if (typeof v === "string") {
@@ -52,6 +52,20 @@ export function checkProposal(p: Proposal): CheckResult {
     if (p[k].heading.trim().split(/\s+/).length < 5) problems.push(`Section heading "${p[k].heading}" reads like a topic label. Make it a full sentence that states the takeaway.`);
   }
 
+  // Your challenge reads as a storyline (situation, complication, decision, dilemmas), not a questionnaire.
+  const cs = p.client_situation;
+  const qIds = new Set(p.hypotheses.questions.map((q) => q.id));
+  if (!cs.situation.trim() || !cs.complication.trim() || !cs.decision.trim() || cs.dilemmas.length < 2) {
+    problems.push("Your challenge needs a situation, a complication, the decision and 2-4 dilemmas. Rework to rebuild it.");
+  }
+  for (const d of cs.dilemmas) {
+    if (d.title.trim().split(/\s+/).length < 6) problems.push(`Dilemma ${d.id} reads like a topic label. State the choice and its two pulls in a sentence.`);
+    if (!d.tested_in.length || d.tested_in.some((id) => !qIds.has(id))) problems.push(`Dilemma ${d.id} should name the key question(s) that resolve it (${[...qIds].join(", ")}).`);
+  }
+  if (/\?\s*$/.test(cs.complication.trim()) || cs.dilemmas.some((d) => /\?\s*$/.test(d.title.trim()))) {
+    problems.push("Your challenge asks your reader questions. Put what we still need to know in the side chat, and state the dilemmas as findings.");
+  }
+
   // Hypotheses read as confident so-what statements: no self-labelling, hedging or sources in the sentence.
   for (const q of p.hypotheses.questions) {
     const h = q.hypothesis;
@@ -59,6 +73,9 @@ export function checkProposal(p: Proposal): CheckResult {
       problems.push(`${q.id}'s headline says it is a hypothesis or hedges ("we expect", "likely"). State the answer and its so-what directly; confidence is shown separately.`);
     }
     if (CITED.test(h)) problems.push(`${q.id}'s headline contains a source. Move sources to the evidence line.`);
+    if (q.issue_type === "numbers" && !CITED.test(q.evidence) && !q.exhibits.length && !q.estimates.length) {
+      problems.push(`${q.id} is a numbers question but has no sourced figure, chart or estimate under it. Put the research figures and charts inside the question they prove.`);
+    }
     if (h.split(/(?<=[.!?])\s+/).filter(Boolean).length > 2) problems.push(`${q.id}'s headline is longer than two sentences. Keep it to the answer and its so-what; put detail in the evidence.`);
   }
 
