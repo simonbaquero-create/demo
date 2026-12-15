@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { applyIntakeRules } from "../intake-rules";
-import { IntakeTurn, intakeJsonSchema, MAX_QUESTIONS, type IntakeRequest, type IntakeResponse } from "../schemas/intake";
+import { IntakeTurn, intakeJsonSchema, BENCHMARK_QUESTIONS, type IntakeRequest, type IntakeResponse } from "../schemas/intake";
 
 export const INTAKE_SKILL = "client-request-intake";
 
@@ -36,7 +36,7 @@ function stageNote(req: IntakeRequest): string {
     return "The consultant asked to wrap up now. Do not search or ask a question: set next_question to null and write the playback summary.";
   }
   const search = req.questionsAsked === 0 ? "You may run one quick web search first if it sharpens the question." : "Search only if the last answer names a new company, market or term (at most one search).";
-  return `Questions asked so far: ${req.questionsAsked} of ${MAX_QUESTIONS}. ${search} If you understand the client's request well enough, set next_question to null and write the playback summary with open_points.`;
+  return `Questions asked so far: ${req.questionsAsked}. About ${BENCHMARK_QUESTIONS} is typical, but that is a benchmark, not a limit: stop sooner when you understand enough, or ask another if something important is still unclear. ${search} Follow the conversation: build on the last answer, and when you understand the client's request well enough, set next_question to null and write the playback summary with open_points.`;
 }
 
 function transcript(messages: IntakeRequest["messages"]) {

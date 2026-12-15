@@ -1,8 +1,8 @@
-import { MAX_QUESTIONS, type IntakeRequest, type IntakeResponse, type IntakeTurn } from "./schemas/intake";
+import { QUESTION_CAP, type IntakeRequest, type IntakeResponse, type IntakeTurn } from "./schemas/intake";
 
 /**
  * Enforces the skill's flow in code, so it holds even if the model drifts:
- * ask (one question per turn, at most 5) → confirm (play back, doesn't count) → done (brief).
+ * ask (one question per turn; the model decides when it understands enough, with a safety cap) → confirm (play back, doesn't count) → done (brief).
  */
 export function applyIntakeRules(
   turn: IntakeTurn,
@@ -23,7 +23,7 @@ export function applyIntakeRules(
     };
   }
 
-  const canAsk = !req.forceSummary && req.questionsAsked < MAX_QUESTIONS && turn.next_question !== null;
+  const canAsk = !req.forceSummary && req.questionsAsked < QUESTION_CAP && turn.next_question !== null;
   if (canAsk) {
     return { ...base, stage: "asking", reply: turn.reply, next_question: turn.next_question, summary: null, correction_options: [], open_points: [], brief: null, questions_asked: req.questionsAsked + 1 };
   }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyIntakeRules } from "./intake-rules";
-import { IntakeTurn, intakeJsonSchema, MAX_QUESTIONS } from "./schemas/intake";
+import { IntakeTurn, intakeJsonSchema, QUESTION_CAP, BENCHMARK_QUESTIONS } from "./schemas/intake";
 
 const brief: IntakeTurn["brief"] = {
   request_verbatim: "I'm looking into the Vietnam EV two-wheeler battery market.",
@@ -35,12 +35,18 @@ test("asks one question while under the cap", () => {
   assert.equal(r.brief, null);
 });
 
-test("moves to confirmation at the 5-question ceiling", () => {
-  const r = applyIntakeRules(turn, { stage: "asking", questionsAsked: MAX_QUESTIONS, forceSummary: false });
+test("keeps asking past the benchmark when the model still has a question", () => {
+  const r = applyIntakeRules(turn, { stage: "asking", questionsAsked: BENCHMARK_QUESTIONS, forceSummary: false });
+  assert.equal(r.stage, "asking");
+  assert.equal(r.questions_asked, BENCHMARK_QUESTIONS + 1);
+});
+
+test("moves to confirmation at the safety cap", () => {
+  const r = applyIntakeRules(turn, { stage: "asking", questionsAsked: QUESTION_CAP, forceSummary: false });
   assert.equal(r.stage, "confirming");
   assert.equal(r.next_question, null);
   assert.equal(r.summary, turn.summary);
-  assert.equal(r.questions_asked, MAX_QUESTIONS); // confirmation doesn't count
+  assert.equal(r.questions_asked, QUESTION_CAP); // confirmation doesn't count
 });
 
 test("stops early when the model has no more questions", () => {

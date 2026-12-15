@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { IntakeEvent } from "@/lib/agent/intake-agent";
-import { MAX_QUESTIONS, type IntakeResponse, type Stage } from "@/lib/schemas/intake";
+import { type IntakeResponse, type Stage } from "@/lib/schemas/intake";
 import { readEvents } from "@/lib/stream-events";
 
 type Item =
@@ -18,7 +18,7 @@ function greeting() {
 
 /**
  * Home screen: a consultant describes their client's request, then the
- * client-request-intake skill asks up to 5 follow-ups (searching the web to make
+ * client-request-intake skill asks a few follow-ups (searching the web to make
  * them precise), plays back a summary to confirm, and the brief is saved as a project.
  */
 export function HomeIntake() {
@@ -107,7 +107,7 @@ export function HomeIntake() {
 
       const t = got;
       const lines = [t.reply];
-      if (t.stage === "asking" && t.next_question) lines.push(`${t.questions_asked}/${MAX_QUESTIONS} · ${t.next_question.text}`);
+      if (t.stage === "asking" && t.next_question) lines.push(t.next_question.text);
       if (t.stage === "confirming" && t.summary) lines.push(`Here's my understanding:\n${t.summary}\n\nIs this right? Correct anything that's off.`);
       setItems((cur) => [
         ...cur.filter((it) => !(it.kind === "lookups" && it.labels.length === 0)).map((it) => (it.kind === "lookups" ? { ...it, done: true } : it)),
@@ -167,7 +167,7 @@ export function HomeIntake() {
         <p className="breadcrumb">New proposal · step 1 of 3: your client&apos;s brief</p>
         <h1 className="page-title">{turn?.project_title ?? "Understanding your client's request"}</h1>
         <p className="meta">
-          {busy ? "Arches is working" : stage === "confirming" ? "Confirming the brief" : stage === "done" ? "Brief confirmed" : `Question ${Math.max(asked, 1)} of up to ${MAX_QUESTIONS}`}
+          {busy ? "Arches is working" : stage === "confirming" ? "Confirming the brief" : stage === "done" ? "Brief confirmed" : `Question ${Math.max(asked, 1)}`}
         </p>
       </header>
 

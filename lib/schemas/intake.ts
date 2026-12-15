@@ -6,8 +6,10 @@ import { z } from "zod";
  * these schemas only describe what each turn returns.
  */
 
-/** The skill's ceiling on follow-up questions. The confirmation turn doesn't count. */
-export const MAX_QUESTIONS = 5;
+/** About how many follow-ups a typical intake needs. A benchmark the model may go under or over, never a target. */
+export const BENCHMARK_QUESTIONS = 5;
+/** Safety stop only, so a conversation can never loop. The model decides when it understands enough; the confirmation turn doesn't count. */
+export const QUESTION_CAP = 8;
 
 export const IntakeBrief = z.object({
   request_verbatim: z.string(),

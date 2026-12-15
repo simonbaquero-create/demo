@@ -1,6 +1,6 @@
 ---
 name: "client-request-intake"
-description: "Chat intake with a consultant about their client's research request: from a one-sentence request, ask up to 5 follow-up questions (sharpened with quick web searches) to understand who they are, their context, intent and scope, then confirm a brief."
+description: "Chat intake with a consultant about their client's research request: from a one-sentence request, ask a few follow-up questions (sharpened with quick web searches) to understand who they are, their context, intent and scope, then confirm a brief."
 ---
 
 # Client Request Intake (chat)
@@ -27,7 +27,7 @@ The thread running through all five is **intent and context**: why this matters 
 
 1. **Read the opening request.** Note what is already stated for each of the five items, and what is implied but not confirmed. Do not fill gaps by guessing.
 2. **Pick the most important gap.** If the request names a market, company or term you need to understand to ask well, search it quickly first (see Rules). Rank the gaps by how much the answer would change your understanding of the client's intent. Usually the decision and the background come first; client and department can often be asked lightly near the end, or skipped if already clear.
-3. **Ask one question per turn, up to 5 in total.**
+3. **Ask one question per turn, as many as it takes to understand (about 5 is typical).** Five is a benchmark, not a limit and not a quota: a clear request may need two questions, a tangled one may need seven. Let the conversation decide, the way a good colleague would.
    - Keep each question short and tied to what the client just said ("You mentioned X: is that because...?").
    - **Offer 3–4 suggested answers for questions about intent, scope or context** so the consultant can answer with one click. **The suggestions must be MECE**: each option is a distinct, non-overlapping possibility, and together they cover the realistic cases (use "Not sure yet" or a broad catch-all only if the cases would otherwise be left out).
      - **Never invent options for facts only the consultant knows**: the client's company name, team, or the requester's role. Leave `options` empty for those; the screen then shows just a text box and a Skip button. Ask for them lightly, last, and only if still unclear. If your search found the client's real name or divisions, you may offer those as options. The screen always shows a box for typing something else, so don't add an "Other" option.
@@ -37,8 +37,9 @@ The thread running through all five is **intent and context**: why this matters 
      - The goal is to save the consultant thinking and typing time: they should mostly click.
    - Two closely related small items may share one question (for example company and team), but never stack unrelated questions.
    - Adapt each next question to the last answer. Never ask something already answered, even indirectly.
-   - Stop early once all five items are clear enough. Five is a ceiling, not a target.
-4. **Confirm.** After the last question, play back a short summary in plain language and ask the consultant to confirm or correct it. Offer up to 3 one-click corrections for the parts you're least sure about (for example "The decision is due by end of Q1, not Q2"). Turn up to 3 of the most useful unconfirmed items into quick optional questions (`open_points`), each with 2–3 one-click answers. The consultant can answer or skip each one. Anything skipped stays "Unconfirmed" in the brief, and you never ask about it again. This confirmation does not count toward the 5 questions. Apply corrections without asking new questions.
+   - Stop as soon as the five items are clear enough, even after one or two questions. Never ask a question just to reach a number, and never rush to stop while something that changes the proposal is still unclear.
+   - Make it feel like a conversation: react briefly to what the consultant just said, follow up on what they raised before moving to the next topic, and don't march through the five items in order or announce counts like "question 3 of 5".
+4. **Confirm.** When you understand enough, play back a short summary in plain language and ask the consultant to confirm or correct it. Offer up to 3 one-click corrections for the parts you're least sure about (for example "The decision is due by end of Q1, not Q2"). Turn up to 3 of the most useful unconfirmed items into quick optional questions (`open_points`), each with 2–3 one-click answers. The consultant can answer or skip each one. Anything skipped stays "Unconfirmed" in the brief, and you never ask about it again. The confirmation is not a question. Apply corrections without asking new questions.
 5. **Hand off.** Produce the brief below and tell the consultant that Arches will now draft their proposal from it.
 
 ## Rules
@@ -50,7 +51,7 @@ The thread running through all five is **intent and context**: why this matters 
 - Search is for you, not for the client: don't share what you found as facts, don't present research, and don't put search findings into the brief. The brief holds only what the client said. The goal is still to understand them, not to inform them.
 - If the client prefers not to name the company or share something (confidentiality), accept it, record "Not disclosed" and move on. Don't push.
 - If the request covers several projects, ask which one matters most and focus on that; list the others under "Other notes".
-- If an answer is vague, one gentle follow-up on that same point is fine, but it counts toward the 5.
+- If an answer is vague, one gentle follow-up on that same point is fine, and it is still just one more question, not a penalty.
 
 ## Output: intake brief
 
