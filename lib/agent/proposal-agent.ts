@@ -1,3 +1,4 @@
+import { agentEnv } from "../request-keys";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -121,6 +122,7 @@ export async function* runProposalAgent(opts: {
         maxTurns: opts.mode === "answers" ? 30 : 60,
         outputFormat: { type: "json_schema", schema: proposalJsonSchema },
         abortController,
+        env: agentEnv(),
       },
     })) {
       if (message.type === "assistant") {

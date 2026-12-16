@@ -1,3 +1,4 @@
+import { agentEnv } from "../request-keys";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
@@ -97,6 +98,7 @@ export async function* runExhibitAgent(opts: {
         maxTurns: 16,
         outputFormat: { type: "json_schema", schema: exhibitJsonSchema },
         abortController,
+        env: agentEnv(),
       },
     })) {
       if (message.type === "assistant") {

@@ -1,3 +1,4 @@
+import { agentEnv } from "../request-keys";
 import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { crustdataConfigured, searchPeople } from "../crustdata";
@@ -161,6 +162,7 @@ export async function* runExpertCallsAgent(opts: {
         maxTurns: 30,
         outputFormat: { type: "json_schema", schema: expertCallsJsonSchema },
         abortController,
+        env: agentEnv(),
       },
     })) {
       if (message.type === "assistant") {

@@ -1,5 +1,6 @@
 "use client";
 
+import { keyHeaders } from "@/components/ApiKeys";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setIn, userEdits, type Path } from "@/lib/edits";
@@ -115,7 +116,7 @@ export function ProposalWorkspace({ projectId, initial, autoStart = false }: { p
     try {
       const res = await fetch(`/api/projects/${projectId}/proposal`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...keyHeaders() },
         body: JSON.stringify({ mode, instructions: mode === "rework" ? note : undefined }),
         signal: abort.current.signal,
       });
