@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*", "*.local"],
   // The Agent SDK spawns the bundled Claude Code binary, so Next must not bundle it.
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk", "pptxgenjs", "jszip"],
+  // Read or spawned at runtime, so Next's file tracing doesn't pick them up on its own.
+  outputFileTracingIncludes: {
+    "/api/**": ["./.claude/skills/**/*", "./node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/**/*"],
+  },
 };
 
 export default nextConfig;

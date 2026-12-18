@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ApiKeys } from "@/components/ApiKeys";
 import { projectStore } from "@/lib/store/projects";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -18,6 +19,7 @@ export async function AppShell({ children, activeId }: { children: React.ReactNo
       <header className="topbar">
         <Link href="/" className="brand">Arches</Link>
         <span className="product">Research Desk</span>
+        <ApiKeys />
       </header>
       <div className="shell">
         <nav className="sidebar">

@@ -14,6 +14,8 @@ npm run dev                  # http://localhost:3000
 npm test                     # checks that invented numbers are caught
 ```
 
+Visitors can also enter their own Anthropic and Crustdata keys under **API keys** in the top bar. They are kept in the browser's local storage, sent as request headers, used for that request only (`lib/request-keys.ts`) and take precedence over the env keys.
+
 Node 18+ is required (the Agent SDK runs the bundled Claude Code binary on the server).
 
 ## How the intake works

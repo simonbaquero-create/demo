@@ -1,3 +1,4 @@
+import { agentEnv } from "../request-keys";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 
@@ -41,6 +42,7 @@ export async function runGapCheck(opts: {
         maxTurns: 8,
         outputFormat: { type: "json_schema", schema: gapCheckJsonSchema },
         abortController,
+        env: agentEnv(),
       },
     })) {
       if (message.type !== "result") continue;

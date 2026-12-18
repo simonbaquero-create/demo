@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { keyHeaders } from "@/components/ApiKeys";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { diffLeaves, setIn, type Path } from "@/lib/edits";
@@ -29,13 +30,16 @@ export function ExpertCallsWorkspace({
   projectId,
   gaps,
   initial,
-  crustdataReady,
+  crustdataReady: serverHasCrustdata,
 }: {
   projectId: string;
   gaps: Gap[];
   initial: PublicExpertCalls | null;
   crustdataReady: boolean;
 }) {
+  const [hasOwnKey, setHasOwnKey] = useState(false);
+  useEffect(() => setHasOwnKey(Boolean(keyHeaders()["x-crustdata-key"])), []);
+  const crustdataReady = serverHasCrustdata || hasOwnKey;
   const router = useRouter();
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState<ExpertCallsPlan | null>(initial?.current ?? null);
@@ -103,7 +107,7 @@ export function ExpertCallsWorkspace({
     try {
       const res = await fetch(`/api/projects/${projectId}/experts`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...keyHeaders() },
         body: JSON.stringify({ mode, instructions: mode === "rework" ? note : undefined }),
         signal: abort.current.signal,
       });
@@ -180,7 +184,7 @@ export function ExpertCallsWorkspace({
           ))}
         </ol>
         {!crustdataReady && (
-          <p className="hint">Expert search isn&apos;t connected (CRUSTDATA_API_KEY), so you&apos;ll get methods, questions and target profiles without named profiles.</p>
+          <p className="hint">Expert search isn&apos;t connected (add a Crustdata key under API keys, then reload), so you&apos;ll get methods, questions and target profiles without named profiles.</p>
         )}
         <div>
           <button className="btn btn-accent" disabled={running !== null || !gaps.length} onClick={() => void run("build")}>

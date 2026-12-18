@@ -1,8 +1,10 @@
+import { withUserKeys } from "@/lib/request-keys";
 import { runIntakeAgent } from "@/lib/agent/intake-agent";
 import { IntakeRequest } from "@/lib/schemas/intake";
 import { projectStore } from "@/lib/store/projects";
 
 export const runtime = "nodejs";
+export const maxDuration = 800;
 export const dynamic = "force-dynamic";
 
 /**
@@ -10,7 +12,7 @@ export const dynamic = "force-dynamic";
  * progress (each web search), then the turn, or an error.
  * When the client confirms the playback, the brief is saved as a project and its id is included.
  */
-export async function POST(req: Request) {
+export const POST = withUserKeys(async (req: Request) => {
   const body = IntakeRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid request" }, { status: 400 });
 
@@ -44,4 +46,4 @@ export async function POST(req: Request) {
   return new Response(stream, {
     headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" },
   });
-}
+});
