@@ -114,9 +114,18 @@ class FileProjectStore implements ProjectStore {
     }
     // Drafts saved in an older proposal format are set aside (kept in the file as legacy_proposal),
     // so the screen offers a fresh draft from the same brief instead of breaking.
-    if (p.proposal && !ProposalSchema.safeParse(p.proposal.current).success) {
-      p = { ...p, legacy_proposal: p.proposal, proposal: undefined, expert_calls: undefined, status: "intake_confirmed" };
-      await this.write(p);
+    if (p.proposal) {
+      const cur = ProposalSchema.safeParse(p.proposal.current);
+      const rawStory = (p.proposal.current as { client_situation?: { dilemmas?: unknown } }).client_situation;
+      // A draft from before "Your challenge" became a storyline has no dilemmas: offer a fresh one too.
+      if (!cur.success || !Array.isArray(rawStory?.dilemmas)) {
+        p = { ...p, legacy_proposal: p.proposal, proposal: undefined, expert_calls: undefined, status: "intake_confirmed" };
+        await this.write(p);
+      } else {
+        // Fill in fields added since the draft was saved (new fields all have defaults).
+        const base = ProposalSchema.safeParse(p.proposal.model_version);
+        p = { ...p, proposal: { ...p.proposal, current: cur.data, model_version: base.success ? base.data : cur.data } };
+      }
     }
     return p;
   }
