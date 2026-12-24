@@ -1,5 +1,6 @@
 "use client";
 
+import { keyHeaders } from "@/components/ApiKeys";
 import { createContext, useContext, useState } from "react";
 import type { Path } from "@/lib/edits";
 import { readEvents } from "@/lib/stream-events";
@@ -21,7 +22,7 @@ export type RedrawResult = { exhibit: Exhibit; rationale: string; unsupported: s
 export async function requestRedraw(projectId: string, q: number, index: number, request: string, onStep: (s: string) => void): Promise<RedrawResult> {
   const res = await fetch(`/api/projects/${projectId}/proposal/exhibit`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...keyHeaders() },
     body: JSON.stringify({ q, index, request }),
   });
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Request failed");

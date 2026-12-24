@@ -1,3 +1,4 @@
+import { agentEnv } from "../request-keys";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -74,6 +75,7 @@ export async function* runIntakeAgent(req: IntakeRequest, opts: { model?: string
         maxTurns: 4,
         outputFormat: { type: "json_schema", schema: intakeJsonSchema },
         abortController,
+        env: agentEnv(),
       },
     })) {
       if (message.type === "assistant") {

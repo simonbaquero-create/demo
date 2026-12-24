@@ -1,3 +1,5 @@
+import { crustdataKey } from "./request-keys";
+
 /**
  * Crustdata person search, search only:
  *   POST https://api.crustdata.com/person/search  (x-api-version 2025-11-01, semantic mode)
@@ -97,14 +99,14 @@ export function hideConflicts(profiles: ExpertProfile[], excludeCompanies: strin
 }
 
 export function crustdataConfigured() {
-  return Boolean(process.env.CRUSTDATA_API_KEY);
+  return Boolean(crustdataKey());
 }
 
 export async function searchPeople(
   query: string,
   opts: { limit?: number; excludeCompanies?: string[]; fetchImpl?: typeof fetch } = {},
 ): Promise<SearchResult> {
-  const key = process.env.CRUSTDATA_API_KEY;
+  const key = crustdataKey();
   if (!key) throw new Error("CRUSTDATA_API_KEY is not set");
   const res = await (opts.fetchImpl ?? fetch)(ENDPOINT, {
     method: "POST",

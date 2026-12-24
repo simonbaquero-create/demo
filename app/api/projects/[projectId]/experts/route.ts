@@ -1,3 +1,4 @@
+import { withUserKeys } from "@/lib/request-keys";
 import { z } from "zod";
 import { runExpertCallsAgent } from "@/lib/agent/expert-calls-agent";
 import { checkAllGaps } from "@/lib/agent/gap-check-agent";
@@ -7,6 +8,7 @@ import { ExpertCallsPlan } from "@/lib/schemas/expert-calls";
 import { type Candidate, projectStore, publicExpertCalls } from "@/lib/store/projects";
 
 export const runtime = "nodejs";
+export const maxDuration = 800;
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ projectId: string }> };
@@ -32,7 +34,7 @@ export async function GET(_req: Request, { params }: Ctx) {
 const RunBody = z.object({ mode: z.enum(["build", "rework"]), instructions: z.string().max(4000).optional() });
 
 /** POST { mode, instructions? } → SSE: progress, then { type: "saved" } or error. */
-export async function POST(req: Request, { params }: Ctx) {
+export const POST = withUserKeys(async (req: Request, { params }: Ctx) => {
   const { projectId } = await params;
   const body = RunBody.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid request" }, { status: 400 });
@@ -94,7 +96,7 @@ export async function POST(req: Request, { params }: Ctx) {
     },
   });
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" } });
-}
+});
 
 /** PUT { plan } → saves the consultant's edits. Profile facts stay pinned to the search results. */
 export async function PUT(req: Request, { params }: Ctx) {

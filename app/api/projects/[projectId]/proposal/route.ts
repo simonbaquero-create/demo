@@ -1,3 +1,4 @@
+import { withUserKeys } from "@/lib/request-keys";
 import { z } from "zod";
 import { runProposalAgent } from "@/lib/agent/proposal-agent";
 import { userEdits } from "@/lib/edits";
@@ -7,6 +8,7 @@ import { Proposal } from "@/lib/schemas/proposal";
 import { projectStore } from "@/lib/store/projects";
 
 export const runtime = "nodejs";
+export const maxDuration = 800;
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ projectId: string }> };
@@ -26,7 +28,7 @@ const RunBody = z.object({ mode: z.enum(["build", "rework", "answers"]), instruc
  * "rework" sends the user's edits back to the skill as decisions and saves the new draft.
  * "answers" is the second iteration: the consultant's answers to the side-chat questions are folded into the challenge, hypotheses and gaps.
  */
-export async function POST(req: Request, { params }: Ctx) {
+export const POST = withUserKeys(async (req: Request, { params }: Ctx) => {
   const { projectId } = await params;
   const body = RunBody.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid request" }, { status: 400 });
@@ -79,7 +81,7 @@ export async function POST(req: Request, { params }: Ctx) {
   return new Response(stream, {
     headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" },
   });
-}
+});
 
 /** PUT { proposal } → saves the user's edited version; returns the checks and how many edits differ from the model's draft. */
 export async function PUT(req: Request, { params }: Ctx) {
