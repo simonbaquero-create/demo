@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { IntakeBriefView } from "@/components/IntakeBriefView";
 import { fmtDate, ProjectSteps } from "@/components/ProjectSteps";
@@ -17,7 +16,23 @@ export default async function ProjectPage({
   const { projectId } = await params;
   const { draft } = await searchParams;
   const project = await projectStore.get(projectId).catch(() => null);
-  if (!project) notFound();
+  if (!project) {
+    return (
+      <AppShell activeId={projectId}>
+        <div className="project-head">
+          <div>
+            <h1 className="page-title">We couldn&apos;t find this project</h1>
+            <p className="muted">
+              This server has no saved project with the id <code>{projectId}</code>. Projects are saved as files on the machine that runs the app
+              (<code>.data/projects</code>, or <code>$DATA_DIR/projects</code>). That folder must be writable and must stay the same between requests: a
+              hosted copy with several instances, or a read-only disk, loses the project right after the chat ends.
+            </p>
+            <p><a href="/">Start a new proposal</a></p>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
   const hasProposal = Boolean(project.proposal);
 
   return (

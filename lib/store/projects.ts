@@ -109,7 +109,8 @@ class FileProjectStore implements ProjectStore {
     let p: StoredProject & { legacy_proposal?: unknown };
     try {
       p = JSON.parse(await readFile(this.file(id), "utf8"));
-    } catch {
+    } catch (e) {
+      console.error(`[store] project ${id} not readable at ${this.file(id)}: ${e instanceof Error ? e.message : e}`);
       return null;
     }
     // Drafts saved in an older proposal format are set aside (kept in the file as legacy_proposal),
