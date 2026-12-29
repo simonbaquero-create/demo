@@ -172,3 +172,15 @@ The app runs on real data only: projects are created from the intake chat, and t
 - What Arches still needs to learn about the client is never written into the document. It becomes up to 5 **questions for the consultant**, asked one at a time in a chat on the left of the proposal screen with one-click MECE suggestions. Every question can be skipped. The draft proceeds on stated working assumptions.
 - When the consultant is done, **Update my proposal** runs a short second iteration (`mode: "answers"`): the challenge, key questions, hypotheses, approach, fees and gaps are adjusted to the answers, with quick web research only where an answer names something new (max 3 searches, no deep research). It asks no new questions.
 - Research figures, charts and estimates live inside the key question they prove, directly under its hypothesis; its gaps come after the evidence.
+
+## Hosting on Vercel (or any host without a persistent disk)
+
+Projects are files by default, which disappear between requests on Vercel (the project page then shows "We couldn't find this project"). To host it:
+
+1. In Vercel, open the project, go to **Storage**, add **Upstash Redis** and connect it to the project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`. The app then keeps projects (and the PowerPoint template colours) in Redis.
+2. Add `ANTHROPIC_API_KEY` (and `CRUSTDATA_API_KEY` if used) under **Settings, Environment Variables**.
+3. Add `APP_PASSWORD` under the same settings. Every page and API call then asks for that password. Do this for any hosted copy: without it, anyone with the link can use your API key and see every project.
+4. Redeploy so the new variables apply.
+
+A single project is stored as one value of a few hundred KB. Keep the Upstash plan's per-request size limit in mind (1 MB on the free plan).
+

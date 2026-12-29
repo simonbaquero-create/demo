@@ -6,6 +6,7 @@ import type { IntakeResponse } from "../schemas/intake";
 import type { GapCheck } from "../agent/gap-check-agent";
 import type { ExpertCallsPlan, GapChoice } from "../schemas/expert-calls";
 import { Proposal as ProposalSchema, type Proposal } from "../schemas/proposal";
+import { kv, kvEnabled } from "./kv";
 
 export type ProjectStatus = "intake_confirmed" | "proposal_draft" | "expert_calls_proposed" | "calls_requested";
 
@@ -83,20 +84,18 @@ export interface ProjectStore {
   list(): Promise<ProjectSummary[]>;
 }
 
-/** One JSON file per project under DATA_DIR (default .data/projects). Fine for one server; use a database for more. */
-class FileProjectStore implements ProjectStore {
-  constructor(private dir: string) {}
+/** Shared behaviour: ids, the legacy-draft handling on load, and the project list. Subclasses only read and write one project. */
+abstract class BaseProjectStore implements ProjectStore {
+  protected abstract readRaw(id: string): Promise<string | null>;
+  protected abstract writeRaw(p: StoredProject): Promise<void>;
+  protected abstract ids(): Promise<string[]>;
 
-  private file(id: string) {
+  protected checkId(id: string) {
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("Invalid project id");
-    return path.join(this.dir, `${id}.json`);
   }
 
   private async write(p: StoredProject) {
-    await mkdir(this.dir, { recursive: true });
-    const tmp = `${this.file(p.id)}.tmp`;
-    await writeFile(tmp, JSON.stringify(p, null, 2), "utf8");
-    await rename(tmp, this.file(p.id)); // atomic replace
+    await this.writeRaw(p);
   }
 
   async create(p: Omit<StoredProject, "id" | "created_at">): Promise<StoredProject> {
@@ -108,9 +107,14 @@ class FileProjectStore implements ProjectStore {
   async get(id: string): Promise<StoredProject | null> {
     let p: StoredProject & { legacy_proposal?: unknown };
     try {
-      p = JSON.parse(await readFile(this.file(id), "utf8"));
+      const raw = await this.readRaw(id);
+      if (!raw) {
+        console.error(`[store] project ${id} not found`);
+        return null;
+      }
+      p = JSON.parse(raw);
     } catch (e) {
-      console.error(`[store] project ${id} not readable at ${this.file(id)}: ${e instanceof Error ? e.message : e}`);
+      console.error(`[store] project ${id} not readable: ${e instanceof Error ? e.message : e}`);
       return null;
     }
     // Drafts saved in an older proposal format are set aside (kept in the file as legacy_proposal),
@@ -140,13 +144,13 @@ class FileProjectStore implements ProjectStore {
   }
 
   async list(): Promise<ProjectSummary[]> {
-    let names: string[];
+    let ids: string[];
     try {
-      names = (await readdir(this.dir)).filter((n) => n.endsWith(".json"));
+      ids = await this.ids();
     } catch {
       return [];
     }
-    const projects = await Promise.all(names.map((n) => this.get(n.replace(/\.json$/, ""))));
+    const projects = await Promise.all(ids.map((id) => this.get(id)));
     return projects
       .filter((p): p is StoredProject => p !== null)
       .map(({ id, title, status, created_at }) => ({ id, title, status, created_at }))
@@ -154,6 +158,57 @@ class FileProjectStore implements ProjectStore {
   }
 }
 
-export const projectStore: ProjectStore = new FileProjectStore(
-  process.env.DATA_DIR ? path.join(process.env.DATA_DIR, "projects") : path.join(process.cwd(), ".data", "projects"),
-);
+/** One JSON file per project under DATA_DIR (default .data/projects). Fine for one server with a persistent disk. */
+class FileProjectStore extends BaseProjectStore {
+  constructor(private dir: string) {
+    super();
+  }
+
+  private file(id: string) {
+    this.checkId(id);
+    return path.join(this.dir, `${id}.json`);
+  }
+
+  protected async readRaw(id: string) {
+    return readFile(this.file(id), "utf8");
+  }
+
+  protected async writeRaw(p: StoredProject) {
+    await mkdir(this.dir, { recursive: true });
+    const tmp = `${this.file(p.id)}.tmp`;
+    await writeFile(tmp, JSON.stringify(p), "utf8");
+    await rename(tmp, this.file(p.id)); // atomic replace
+  }
+
+  protected async ids() {
+    return (await readdir(this.dir)).filter((n) => n.endsWith(".json")).map((n) => n.replace(/\.json$/, ""));
+  }
+}
+
+/** Projects in a Redis-over-HTTP database (Upstash): survives restarts and works on hosts without a persistent disk, such as Vercel. */
+class KvProjectStore extends BaseProjectStore {
+  protected async readRaw(id: string) {
+    this.checkId(id);
+    return kv.get(`rd:project:${id}`);
+  }
+
+  protected async writeRaw(p: StoredProject) {
+    this.checkId(p.id);
+    await kv.set(`rd:project:${p.id}`, JSON.stringify(p));
+    await kv.sadd("rd:projects", p.id);
+  }
+
+  protected async ids() {
+    return kv.smembers("rd:projects");
+  }
+}
+
+// On Vercel the disk is read-only apart from a per-instance /tmp, so without a database projects vanish between requests.
+const defaultDir = process.env.VERCEL ? "/tmp/research-desk" : path.join(process.cwd(), ".data");
+if (process.env.VERCEL && !kvEnabled && !process.env.DATA_DIR) {
+  console.error("[store] Running on Vercel without a database: projects are kept in /tmp and will be lost. Connect Upstash Redis (KV_REST_API_URL, KV_REST_API_TOKEN).");
+}
+
+export const projectStore: ProjectStore = kvEnabled
+  ? new KvProjectStore()
+  : new FileProjectStore(path.join(process.env.DATA_DIR || defaultDir, "projects"));

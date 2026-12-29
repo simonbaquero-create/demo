@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { kv, kvEnabled } from "./store/kv";
 import path from "node:path";
 
 /**
@@ -55,15 +56,23 @@ export async function parseTemplate(buf: Buffer, name: string): Promise<DeckThem
   };
 }
 
-const themePath = () => path.join(process.env.DATA_DIR || path.join(process.cwd(), ".data"), "templates", "theme.json");
+const themePath = () => path.join(process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/research-desk" : path.join(process.cwd(), ".data")), "templates", "theme.json");
 
 export async function saveTheme(t: DeckTheme) {
+  if (kvEnabled) {
+    await kv.set("rd:theme", JSON.stringify(t));
+    return;
+  }
   await mkdir(path.dirname(themePath()), { recursive: true });
   await writeFile(themePath(), JSON.stringify(t, null, 2), "utf8");
 }
 
 export async function loadTheme(): Promise<DeckTheme | null> {
   try {
+    if (kvEnabled) {
+      const raw = await kv.get("rd:theme");
+      return raw ? (JSON.parse(raw) as DeckTheme) : null;
+    }
     return JSON.parse(await readFile(themePath(), "utf8")) as DeckTheme;
   } catch {
     return null;
