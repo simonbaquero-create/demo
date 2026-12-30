@@ -826,3 +826,12 @@ sup.cite[data-tip]:hover::after, sup.cite[data-tip]:focus-visible::after { trans
 .api-keys summary { cursor: pointer; }
 .api-keys > div { position: absolute; right: 0; top: 28px; z-index: 10; width: 300px; display: grid; gap: 10px; padding: 14px; background: #fff; border: 1px solid var(--line); }
 .api-keys label { display: grid; gap: 4px; }
+
+/* Password page for hosted copies */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login form { width: min(340px, 100%); display: grid; gap: 10px; }
+.login .brand, .login h1 { margin: 0; }
+.login h1 { font-size: 20px; margin-bottom: 14px; }
+.login label { font-size: 13px; font-weight: 600; }
+.login input[type="password"] { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.login-error { margin: 0; color: #a32a1c; font-size: 13px; }
